@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 import { CheckCircle2, FastForward, FileSearch, Home, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -36,6 +37,7 @@ function ScanPhoto({ issue, scanning }: { issue: CivicIssue; scanning: boolean }
  * stages below only reveal it step by step. Opening the page later shows the finished result at once.
  */
 export function CitizenReportAnalysis() {
+  const { translate } = useLanguage();
   const { id = '' } = useParams();
   const { user } = useSession();
   const location = useLocation();
@@ -47,7 +49,19 @@ export function CitizenReportAnalysis() {
   const [issue, setIssue] = useState<CivicIssue | undefined>(owned ? initial : undefined);
   const [completed, setCompleted] = useState(0);
   const timer = useRef<number | undefined>(undefined);
-  const stages = useMemo(() => (issue?.ai ? buildStages(issue, issue.ai, (c) => categoryLabel[c], (s) => severityMeta[s].label) : []), [issue]);
+  const stages = useMemo(
+    () =>
+      issue?.ai
+        ? buildStages(
+            issue,
+            issue.ai,
+            (c) => translate(categoryLabel[c]),
+            (s) => translate(severityMeta[s].label),
+            translate,
+          )
+        : [],
+    [issue, translate],
+  );
   const total = stages.length || 7;
   const done = issue?.ai !== undefined && completed >= total;
 
@@ -63,7 +77,12 @@ export function CitizenReportAnalysis() {
     setCompleted(0);
     const ai = updated.ai;
     if (!ai) return;
-    const durations = buildStages(updated, ai, (c) => categoryLabel[c], (s) => severityMeta[s].label).map((s) => s.durationMs);
+    const durations = buildStages(
+      updated,
+      ai,
+      (c) => categoryLabel[c],
+      (s) => severityMeta[s].label,
+    ).map((s) => s.durationMs);
     let step = 0;
     const tick = () => {
       timer.current = window.setTimeout(() => {
@@ -93,7 +112,14 @@ export function CitizenReportAnalysis() {
   }
 
   if (!owned || !issue) {
-    return <EmptyState icon={FileSearch} title="Report not found" message="We could not find that report. It may belong to another account." action={<ButtonLink to="/citizen/my-reports">Go to My Reports</ButtonLink>} />;
+    return (
+      <EmptyState
+        icon={FileSearch}
+        title={translate('Report not found')}
+        message={translate('We could not find that report. It may belong to another account.')}
+        action={<ButtonLink to="/citizen/my-reports">{translate('Go to My Reports')}</ButtonLink>}
+      />
+    );
   }
 
   const current = stages[Math.min(completed, stages.length - 1)];
@@ -103,36 +129,38 @@ export function CitizenReportAnalysis() {
       <div className="flex items-start gap-3 rounded-card border border-done/30 bg-done-bg p-4">
         <CheckCircle2 size={28} className="mt-0.5 shrink-0 text-done" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="text-body-lg font-semibold text-done-text">Report submitted</p>
-          <p className="text-caption text-done-text">Thank you for helping improve your neighbourhood.</p>
+          <p className="text-body-lg font-semibold text-done-text">{translate('Report submitted')}</p>
+          <p className="text-caption text-done-text">{translate('Thank you for helping improve your neighbourhood.')}</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="text-caption text-done-text">
-              Report ID: <span className="break-all font-semibold">{issue.id}</span>
+              {translate('Report ID:')} <span className="break-all font-semibold">{issue.id}</span>
             </p>
-            <CopyButton value={issue.id} label="Copy ID" copiedLabel="ID copied" />
+            <CopyButton value={issue.id} label={translate('Copy ID')} copiedLabel={translate('ID copied')} />
           </div>
         </div>
       </div>
 
       <div>
         <h1 id="analysis-title" tabIndex={-1} className="text-title focus:outline-none">
-          {done ? 'Analysis complete' : 'Analysing your report'}
+          {done ? translate('Analysis complete') : translate('Analysing your report')}
         </h1>
-        <p className="mt-1 text-ink-soft">{done ? 'Here is what the analysis found.' : 'This takes a few seconds. You can skip the animation.'}</p>
+        <p className="mt-1 text-ink-soft">
+          {done ? translate('Here is what the analysis found.') : translate('This takes a few seconds. You can skip the animation.')}
+        </p>
       </div>
 
       <ScanPhoto issue={issue} scanning={!done} />
 
       {/* Announces each stage to screen readers without repeating the whole list. */}
       <p className="sr-only" role="status" aria-live="polite">
-        {done ? 'Analysis complete.' : current ? `Step ${Math.min(completed + 1, total)} of ${total}: ${current.title}.` : ''}
+        {done ? translate('Analysis complete.') : current ? `Step ${Math.min(completed + 1, total)} of ${total}: ${current.title}.` : ''}
       </p>
 
       <Card>
         <AnalysisStages stages={stages} completed={completed} />
         {!done && (
           <Button variant="ghost" size="sm" className="mt-4" icon={<FastForward size={16} aria-hidden="true" />} onClick={skip}>
-            Skip animation
+            {translate('Skip animation')}
           </Button>
         )}
       </Card>
@@ -142,13 +170,13 @@ export function CitizenReportAnalysis() {
           <AnalysisResultCard issue={issue} />
           <div className="flex flex-col gap-3">
             <ButtonLink to={`/citizen/my-reports/${issue.id}`} size="lg" fullWidth icon={<FileSearch size={22} aria-hidden="true" />}>
-              Open my report
+              {translate('Open my report')}
             </ButtonLink>
             <ButtonLink to="/citizen/report" variant="secondary" size="lg" fullWidth icon={<Plus size={22} aria-hidden="true" />}>
-              Report another issue
+              {translate('Report another issue')}
             </ButtonLink>
             <ButtonLink to="/citizen" variant="ghost" size="lg" fullWidth icon={<Home size={22} aria-hidden="true" />}>
-              Back to Home
+              {translate('Back to Home')}
             </ButtonLink>
           </div>
         </>

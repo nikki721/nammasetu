@@ -1,3 +1,4 @@
+import { useLanguage } from '../../hooks/useLanguage';
 import { CheckCircle2, Clock, FileText, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn, type Tone } from '../../utils';
@@ -33,11 +34,12 @@ function StatLink({ label, value, icon: Icon, tone, to }: StatLinkProps) {
 
 /** Submitted / Active / Resolved counts. Each one opens My Reports with the matching filter. */
 export function ReportStats({ submitted, active, resolved }: { submitted: number; active: number; resolved: number }) {
+  const { translate } = useLanguage();
   return (
     <Card className="flex items-stretch gap-1 !p-2">
-      <StatLink label="Submitted" value={submitted} icon={FileText} tone="neutral" to="/citizen/my-reports" />
-      <StatLink label="Active" value={active} icon={Clock} tone="pending" to="/citizen/my-reports?filter=active" />
-      <StatLink label="Resolved" value={resolved} icon={CheckCircle2} tone="done" to="/citizen/my-reports?filter=resolved" />
+      <StatLink label={translate('Submitted')} value={submitted} icon={FileText} tone="neutral" to="/citizen/my-reports" />
+      <StatLink label={translate('Active')} value={active} icon={Clock} tone="pending" to="/citizen/my-reports?filter=active" />
+      <StatLink label={translate('Resolved')} value={resolved} icon={CheckCircle2} tone="done" to="/citizen/my-reports?filter=resolved" />
     </Card>
   );
 }

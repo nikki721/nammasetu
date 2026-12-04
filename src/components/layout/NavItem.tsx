@@ -31,19 +31,27 @@ export function NavItem({ label, icon: Icon, to, variant, size = 'md', soonLabel
   const content = (active: boolean) => (
     <>
       {isTab ? (
-        <span className={cn('flex items-center justify-center rounded-full py-1 transition-colors', size === 'lg' ? 'px-5' : 'px-4', active && 'bg-forest-100')}>
+        <span
+          className={cn(
+            'flex items-center justify-center rounded-full py-1 transition-colors',
+            size === 'lg' ? 'px-5' : 'px-4',
+            active && 'bg-forest-100',
+          )}
+        >
           <Icon size={iconSize} aria-hidden="true" />
         </span>
       ) : (
         <Icon size={iconSize} aria-hidden="true" />
       )}
-      <span className={cn(isTab ? (size === 'lg' ? 'max-w-full truncate' : 'line-clamp-2 max-w-full break-words') : 'flex-1')}>{label}</span>
+      <span className={cn(isTab ? (size === 'lg' ? 'max-w-full text-center leading-tight' : 'line-clamp-2 max-w-full break-words') : 'flex-1')}>
+        {label}
+      </span>
     </>
   );
 
   if (!to) {
     return (
-      <span aria-disabled="true" className={cn(layout, 'cursor-default text-ink-faint')}>
+      <span aria-disabled="true" className={cn(layout, 'cursor-default text-ink-soft')}>
         {content(false)}
         {soonLabel && !isTab && <span className="text-caption">{soonLabel}</span>}
         {soonLabel && isTab && <span className="sr-only">({soonLabel})</span>}

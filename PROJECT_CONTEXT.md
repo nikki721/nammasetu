@@ -42,7 +42,7 @@ Infrastructure types to support over time: roads/potholes, footpaths, drainage, 
 ## 3. How to run
 
 ```bash
-npm install
+npm ci
 npm run dev        # development server (http://localhost:5173)
 npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build
@@ -155,10 +155,10 @@ Rule of thumb: `components/ui` knows nothing about civic issues except via typed
 ### Colour
 | Token | Hex | Use |
 |---|---|---|
-| `forest-600` (scale 50..800) | `#1F6B3F` | Primary: buttons, active nav, focus, brand |
-| `paper` | `#FAF8F4` | Page background (warm white) |
-| `surface` | `#F1F0EC` | Light grey secondary surfaces |
-| `line` | `#E3E1DA` | Borders |
+| `forest-600` (scale 50..800) | `#245844` | Primary: buttons, active nav, focus, brand |
+| `paper` | `#F7F8F4` | Page background (warm white) |
+| `surface` | `#EEF1EB` | Light grey secondary surfaces |
+| `line` | `#DDE4DD` | Borders |
 | `ink` / `ink-soft` / `ink-faint` | `#1C2420` / `#55605A` / `#8A938D` | Text. `ink-faint` only for disabled/placeholder |
 | `pending` / `pending-bg` / `pending-text` | `#E8832A` / `#FDF0E1` / `#97480A` | Pending, in progress |
 | `critical` / `critical-bg` / `critical-text` | `#C8382F` / `#FBE8E6` / `#9B2820` | Critical issues, errors, destructive actions |
@@ -178,7 +178,7 @@ Use `*-text` for small text on `*-bg` (contrast), and the base colour for large 
 
 ### Spacing, radius, shadow
 - Spacing: Tailwind 4px scale. Page gutter `px-4`; card padding `p-4` (`sm:p-5`); stacked items `gap-3`; sections `mb-6`/`mb-8`; label to control `gap-1.5`.
-- Radius: `rounded-control` 10px (buttons, inputs, nav items) · `rounded-card` 12px (cards) · `rounded-dialog` 16px (dialogs, drawer) · `rounded-full` (badges, avatars).
+- Radius: `rounded-control` 10px (buttons, inputs, nav items) · `rounded-card` 16px (cards) · `rounded-dialog` 16px (dialogs, drawer) · `rounded-full` (badges, avatars).
 - Shadow: `shadow-card` (resting cards and controls) · `shadow-raised` (dropdowns, popovers) · `shadow-dialog` (modals).
 
 ### Control sizes (spacing tokens, usable as `min-h-*`, `h-*`, `w-*`)
@@ -262,9 +262,9 @@ Large touch targets (`size="lg"`, `control-lg`), icon plus text labels, minimal 
 ### Application shells
 | Role | Layout | Behaviour |
 |---|---|---|
-| Citizen | `CitizenLayout` → `MobileShell` (md, `max-w-2xl`) | Sticky top bar, content column, fixed 72px bottom tab bar |
+| Citizen | `CitizenLayout` → `MobileShell` (md, `max-w-2xl`) | Sticky top bar and 72px bottom tab bar on mobile, side navigation and wider content from `md` |
 | Worker | `WorkerLayout` → `MobileShell` (lg, `max-w-xl`) | As citizen with `text-body-lg`, 84px tab bar, larger icons and labels |
-| Admin | `AdminLayout` | `md+`: persistent 240px sidebar. Below `md`: menu `IconButton` in top bar opens a left `Dialog` drawer with the same `SideNav`; closes on Esc, backdrop click or choosing an item |
+| Admin | `AdminLayout` | `lg+`: persistent 240px sidebar. Below `lg`: menu `IconButton` in top bar opens a left `Dialog` drawer with the same `SideNav`; closes on Esc, backdrop click or choosing an item |
 
 Main content in `MobileShell` is padded to clear the fixed tab bar and the device safe area.
 
@@ -273,8 +273,8 @@ Main content in `MobileShell` is padded to clear the fixed tab bar and the devic
 - `LanguageProvider` (in `main.tsx`) holds the language, persists it under `nammasetu:language`, and sets `<html lang>`.
 - `const { t, language, setLanguage } = useLanguage();` then `t('nav.home')`.
 - `data/translations.ts`: `en` is the source of truth; `TranslationKey` is derived from it and TypeScript forces `kn` to define every key. Missing values fall back to English.
-- Currently translated: navigation labels, common buttons and labels (save, cancel, confirm, submit, back, next, close, delete, retry, loading, soon, language, switch role, unread), role names, and landing/role-selection buttons and heading (`landing.*`, `roles.*`).
-- **Not yet translated:** page content, badges, status/category labels, form copy, seed data, landing page body copy (hero text, how-it-works, stats, impact, footer), role card descriptions. Translate in later sessions by adding keys to `en` then `kn`.
+- Stable navigation and common actions use `t(key)`. Public pages, shared components and role workflows also use `translate(text, values?)`, with Kannada UI copy in `data/interfaceKannada.ts`. Named values let full phrases be reordered without changing stored data.
+- Status and priority badges, issue categories, filtering, report form controls, validation feedback, analysis stages and civic-event notifications have Kannada presentation. Use locale-aware date helpers where supported. Stored names, addresses, user text, historical notes, sample records and some generated summaries or specialist messages can still appear in their original language. The component catalogue includes English samples.
 - Kannada strings were written without native review; have a Kannada speaker check them before any public release.
 - To add a language: extend `Language` in `types`, add a dictionary and a `languageNames` entry in `translations.ts`, and add a font if the script needs one.
 
@@ -396,13 +396,22 @@ All data access goes through `dataService`; pages never touch `localStorage` dir
 - **Prototype demo panel** (`components/citizen/DemoControls`, collapsed at the bottom of the centre, `services/demoActions.ts`): because admin and worker screens do not exist, it advances one of the citizen's own reports by one stage per tap (verify, assign department, assign worker, start work, completion photo, resolve, reopen) by writing to the shared data layer like those screens will; notifications, My Reports and the timeline then update by themselves. It really changes the stored report. **Delete both files when real admin/worker flows exist.**
 - **Tested:** build and type-check pass. In Node (fake IndexedDB): the seed covers all eight events; a newly submitted report went through submit, verified, department, worker, started, completion photo, resolved, reopened, re-assigned, producing exactly one correct notification per step; duplicates are skipped; `start()` twice does not double-send; direct `publish` works; the completion-photo field and status together give one event; analysis writes give none; mark read and mark all read work. **Not tested in a real browser**: bell badge placement on a 360px header, tap targets, live updates across two tabs.
 
+**UI/UX refresh**
+- The public landing page uses a split headline and illustration layout, a sample report over the street image, and simpler actions. Role selection keeps the existing fictional identities and session flow.
+- Citizen home uses a forest-green welcome panel with a primary reporting action. Desktop separates personal reports and updates from local discovery and community content. Mobile keeps bottom navigation and stacks the sections. The report form has a focused content width, translated steps and upload feedback, and the existing camera, file picker, preview, review and submit behavior.
+- The worker view uses a narrow, mobile-first layout with large task titles, status, address, the issue description and assignment notes. The existing data model and read-only workflow are preserved.
+- The admin view has summary cards, an issue register with search and status/department filters, expandable report details, an assessment summary, a status distribution chart and read-only department and worker sections. Desktop and drawer navigation link directly to the relevant sections. Assessment uses existing simulated results. Assignment editing and field-work completion remain future workflows.
+- Shared styling uses deeper forest and off-white tokens, white surfaces, clearer focus targets, more legible metadata and local Inter and Noto Sans Kannada fonts. Short entrance, drawer, button and progress transitions honor reduced motion. No animation library or external image service is used at runtime.
+- Validation: the production build includes the TypeScript check. Headless Chromium verification covered public, citizen, worker and admin routes, including legacy report links, at 320, 390, 768, 1024 and 1440 pixels in English and Kannada. The end-to-end browser check submitted a report with a photo, opened the analysis and timeline, marked notifications as read, and exercised admin search, filtering and the mobile drawer. Physical device camera capture was not exercised.
+- Asset inventory: `public/images/bengaluru-street.webp` is an original AI-generated illustrative streetscape inspired by Bengaluru, bundled locally and used only on the landing page. It does not depict evidence from a real report. No externally sourced photographs were used. The existing bridge logo and favicon are project assets, and submitted photos remain browser-local.
+
 **Not built yet**
 - Citizens confirming that a fix is verified (the Awaiting Verification to Resolved step); editing or cancelling a report; real GPS (replace `simulateGps` in `reportService.ts` with `navigator.geolocation` and reverse geocoding); multiple photos; saving the whole draft (including the photo) across reloads, which would help phones that reload the page after the camera app closes; deleting an issue's photo when an issue is deleted (no delete feature yet, call `photoStore.remove(issue.photoId)` when one is added).
 - Worker and admin notifications (only citizens get notifications; `n-3` is a static seed for a worker); worker/admin views of the analysis details (admin `IssueCard showAI` shows department, token and summary only); issue map (Leaflet); real push, email or SMS delivery (nothing external is used).
 - Editing the citizen profile; choosing a different locality.
 - Worker task detail, directions link, start/complete flow, completion photo.
 - Admin issue review, department and worker management, assignment flow, analytics (Recharts).
-- Translation of page content (including landing body copy); native review of Kannada.
+- Native review of Kannada and further localization of demo data and specialized runtime messages.
 - Automated tests.
 
 **Known notes**

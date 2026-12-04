@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from './ui/Button';
@@ -17,6 +18,7 @@ interface RoleCardProps {
 
 /** Role chooser card: icon, title, short explanation, demo identity and a prominent select button. */
 export function RoleCard({ icon: Icon, title, description, identityName, identityDetail, actionLabel, onSelect }: RoleCardProps) {
+  const { translate } = useLanguage();
   const initials = identityName
     .split(' ')
     .map((part) => part[0])
@@ -40,7 +42,7 @@ export function RoleCard({ icon: Icon, title, description, identityName, identit
           {initials}
         </span>
         <span className="min-w-0">
-          <span className="block text-caption text-ink-soft">Demo identity</span>
+          <span className="block text-caption text-ink-soft">{translate('Demo identity')}</span>
           <span className="block truncate text-body font-semibold">{identityName}</span>
           {identityDetail && <span className="block truncate text-caption text-ink-soft">{identityDetail}</span>}
         </span>

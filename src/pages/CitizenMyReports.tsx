@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 import { Camera, Inbox } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -15,6 +16,7 @@ import { cn } from '../utils';
  * report that is not resolved. The list re-reads shared data, so admin and worker updates appear here.
  */
 export function CitizenMyReports() {
+  const { translate } = useLanguage();
   const reports = useMyReports();
   const [params] = useSearchParams();
   const raw = params.get('filter');
@@ -28,14 +30,16 @@ export function CitizenMyReports() {
 
   const def = reportFilters.find((f) => f.id === filter)!;
   const count = (statuses: string[] | null) => (statuses ? reports.filter((r) => statuses.includes(r.issue.status)).length : reports.length);
-  const shown = activeView ? reports.filter((r) => r.issue.status !== 'resolved') : reports.filter((r) => !def.statuses || def.statuses.includes(r.issue.status));
+  const shown = activeView
+    ? reports.filter((r) => r.issue.status !== 'resolved')
+    : reports.filter((r) => !def.statuses || def.statuses.includes(r.issue.status));
 
   return (
     <>
-      <PageHeading title="My Reports" subtitle="Problems you have reported, and what is happening with them." />
+      <PageHeading title={translate('My Reports')} subtitle={translate('Problems you have reported, and what is happening with them.')} />
 
       {reports.length > 0 && (
-        <nav aria-label="Filter reports by status" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <nav aria-label={translate('Filter reports by status')} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {reportFilters.map((f) => {
             const selected = !activeView && filter === f.id;
             return (
@@ -50,7 +54,7 @@ export function CitizenMyReports() {
                   selected ? 'border-forest-600 bg-forest-600 text-white' : 'border-line bg-white text-ink-soft hover:bg-surface',
                 )}
               >
-                {f.label} ({count(f.statuses)})
+                {translate(f.label)} ({count(f.statuses)})
               </Link>
             );
           })}
@@ -59,36 +63,36 @@ export function CitizenMyReports() {
 
       {activeView && (
         <p className="mb-4 rounded-control bg-surface p-3 text-body text-ink-soft">
-          Showing reports that are not resolved yet.{' '}
+          {translate('Showing reports that are not resolved yet.')}{' '}
           <Link to="/citizen/my-reports" replace className="font-semibold text-forest-700 underline">
-            Show all
+            {translate('Show all')}
           </Link>
         </p>
       )}
 
       <p className="sr-only" role="status" aria-live="polite">
-        {shown.length} {shown.length === 1 ? 'report' : 'reports'} shown
+        {shown.length} {shown.length === 1 ? 'report' : translate('reports')} shown
       </p>
 
       {reports.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title="You have not reported anything yet"
-          message="Spotted a pothole, broken streetlight or garbage pile? Report it in a few taps and follow its progress here."
+          title={translate('You have not reported anything yet')}
+          message={translate('Spotted a pothole, broken streetlight or garbage pile? Report it in a few taps and follow its progress here.')}
           action={
             <ButtonLink to="/citizen/report" size="lg" icon={<Camera size={22} aria-hidden="true" />}>
-              Report an Issue
+              {translate('Report an Issue')}
             </ButtonLink>
           }
         />
       ) : shown.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title={activeView ? 'No active reports' : def.emptyTitle}
-          message={activeView ? 'All your reports have been resolved.' : def.emptyMessage}
+          title={activeView ? translate('No active reports') : translate(def.emptyTitle)}
+          message={activeView ? translate('All your reports have been resolved.') : translate(def.emptyMessage)}
           action={
             <ButtonLink to="/citizen/my-reports" variant="secondary">
-              Show all reports
+              {translate('Show all reports')}
             </ButtonLink>
           }
         />

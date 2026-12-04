@@ -21,7 +21,7 @@ const variants: Record<ButtonVariant, string> = {
   primary: 'bg-forest-600 text-white hover:bg-forest-700',
   secondary: 'border border-line bg-white text-ink shadow-card hover:bg-surface',
   ghost: 'text-ink-soft hover:bg-surface hover:text-ink',
-  danger: 'bg-critical text-white hover:bg-[#A92E26]',
+  danger: 'bg-critical text-white hover:bg-critical-text',
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -33,7 +33,7 @@ const sizes: Record<ButtonSize, string> = {
 /** Exposed so other elements (e.g. router links) can look exactly like a button. */
 export function buttonClass({ variant = 'primary', size = 'md', fullWidth, className }: StyleProps): string {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors',
+    'inline-flex items-center justify-center gap-2 rounded-control font-semibold transition duration-200 active:scale-[.98]',
     'disabled:cursor-not-allowed disabled:opacity-50',
     variants[variant],
     sizes[size],

@@ -1,3 +1,4 @@
+import { useLanguage } from '../../hooks/useLanguage';
 import { MapPin } from 'lucide-react';
 import type { CivicIssue } from '../../types';
 import { categoryLabel, formatDistance, formatRelative } from '../../utils';
@@ -7,6 +8,7 @@ import { Card } from '../ui/Card';
 
 /** Compact card for an issue reported by someone else nearby. */
 export function NearbyIssueCard({ issue, distanceKm }: { issue: CivicIssue; distanceKm: number }) {
+  const { translate, language } = useLanguage();
   const Icon = categoryIcon[issue.category];
   return (
     <Card className="flex gap-3">
@@ -18,7 +20,10 @@ export function NearbyIssueCard({ issue, distanceKm }: { issue: CivicIssue; dist
         <p className="mt-0.5 flex items-start gap-1 text-caption text-ink-soft">
           <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
-            {issue.location.address} · {formatDistance(distanceKm)}
+            {issue.location.address} ·{' '}
+            {language === 'kn'
+              ? translate('{distance} away', { distance: formatDistance(distanceKm).replace(/ away$/, '') })
+              : formatDistance(distanceKm)}
           </span>
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -26,7 +31,7 @@ export function NearbyIssueCard({ issue, distanceKm }: { issue: CivicIssue; dist
           {issue.ai && <PriorityBadge priority={issue.ai.severity} />}
         </div>
         <p className="mt-2 text-caption text-ink-soft">
-          {categoryLabel[issue.category]} · Reported {formatRelative(issue.createdAt)}
+          {translate(categoryLabel[issue.category])} · {translate('Reported')} {formatRelative(issue.createdAt, undefined, language)}
         </p>
       </div>
     </Card>

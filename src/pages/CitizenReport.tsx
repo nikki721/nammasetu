@@ -28,7 +28,7 @@ const stepTitles = ['What is the problem?', 'Add a photo', 'Where is it?', 'Anyt
 
 /** /citizen/report: five-step reporting form. Saves a CivicIssue (status "reported") through dataService. */
 export function CitizenReport() {
-  const { t } = useLanguage();
+  const { translate, t } = useLanguage();
   const { user } = useSession();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
@@ -74,7 +74,7 @@ export function CitizenReport() {
       // Bring the first problem into view and focus it.
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]');
-        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        first?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         if (first && 'focus' in first && first.getAttribute('aria-invalid')) first.focus({ preventScroll: true });
       });
       return;
@@ -102,7 +102,7 @@ export function CitizenReport() {
     if (submitting) return;
     const bad = firstInvalidStep(draft);
     if (bad !== null) {
-      setSubmitError('Some details need your attention. We have taken you back to fix them.');
+      setSubmitError(translate('Some details need your attention. We have taken you back to fix them.'));
       setErrors(validateStep(bad, draft));
       setStep(bad);
       return;
@@ -117,12 +117,12 @@ export function CitizenReport() {
   }
 
   const isReview = step === TOTAL_STEPS;
-  const nextLabel = isReview ? 'Submit report' : backToReview ? 'Back to review' : t('common.next');
+  const nextLabel = isReview ? translate('Submit report') : backToReview ? translate('Back to review') : t('common.next');
 
   return (
-    <>
+    <div className="mx-auto max-w-3xl">
       <PageHeading title={t('citizen.reportIssue')} />
-      <StepProgress current={step} total={TOTAL_STEPS} title={stepTitles[step - 1]} />
+      <StepProgress current={step} total={TOTAL_STEPS} title={translate(stepTitles[step - 1])} />
 
       <form
         noValidate
@@ -139,25 +139,32 @@ export function CitizenReport() {
         {step === 3 && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Button variant="secondary" size="lg" fullWidth loading={locating} icon={<Crosshair size={22} aria-hidden="true" />} onClick={handleLocate}>
-                {locating ? 'Finding your location…' : 'Use my current location'}
+              <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                loading={locating}
+                icon={<Crosshair size={22} aria-hidden="true" />}
+                onClick={handleLocate}
+              >
+                {locating ? translate('Finding your location…') : translate('Use my current location')}
               </Button>
               {draft.gps && !locating && (
                 <p role="status" className="flex items-start gap-1.5 text-caption font-medium text-done-text">
                   <MapPinCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  Location found (simulated GPS): {draft.gps.lat}, {draft.gps.lng}
+                  {translate('Location found (simulated GPS):')} {draft.gps.lat}, {draft.gps.lng}
                 </p>
               )}
             </div>
             <Input
-              label="Locality"
+              label={translate('Locality')}
               size="lg"
               required
               value={draft.locality}
               onChange={(e) => handleLocality(e.target.value)}
-              error={errors.locality}
-              hint="The area or neighbourhood, for example Indiranagar."
-              placeholder="e.g. Indiranagar"
+              error={errors.locality && translate(errors.locality)}
+              hint={translate('The area or neighbourhood, for example Indiranagar.')}
+              placeholder={translate('e.g. Indiranagar')}
               list="known-localities"
               autoComplete="off"
               maxLength={LIMITS.localityMax + 20}
@@ -168,14 +175,14 @@ export function CitizenReport() {
               ))}
             </datalist>
             <Input
-              label="Landmark"
+              label={translate('Landmark')}
               size="lg"
               required
               value={draft.landmark}
               onChange={(e) => update({ landmark: e.target.value })}
-              error={errors.landmark}
-              hint="Something nearby that helps the team find the spot."
-              placeholder="e.g. Opposite the metro station"
+              error={errors.landmark && translate(errors.landmark)}
+              hint={translate('Something nearby that helps the team find the spot.')}
+              placeholder={translate('e.g. Opposite the metro station')}
               autoComplete="off"
               maxLength={LIMITS.landmarkMax + 20}
             />
@@ -184,14 +191,17 @@ export function CitizenReport() {
 
         {step === 4 && (
           <Textarea
-            label="Description (optional)"
+            label={translate('Description (optional)')}
             size="lg"
             rows={5}
             value={draft.description}
             onChange={(e) => update({ description: e.target.value })}
-            error={errors.description}
-            hint={`${draft.description.length} / ${LIMITS.descriptionMax}. A sentence or two is plenty, for example how big it is or how long it has been there.`}
-            placeholder="Tell us a little more, if you like"
+            error={errors.description && translate(errors.description)}
+            hint={translate('{length} / {max}. A sentence or two is plenty, for example how big it is or how long it has been there.', {
+              length: draft.description.length,
+              max: LIMITS.descriptionMax,
+            })}
+            placeholder={translate('Tell us a little more, if you like')}
           />
         )}
 
@@ -201,7 +211,7 @@ export function CitizenReport() {
             {submitError && (
               <p role="alert" className="flex items-start gap-2 rounded-control bg-critical-bg p-3 text-body font-medium text-critical-text">
                 <AlertCircle size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
-                {submitError}
+                {translate(submitError)}
               </p>
             )}
           </div>
@@ -209,7 +219,13 @@ export function CitizenReport() {
 
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
           {step > 1 && !backToReview ? (
-            <Button variant="secondary" size="lg" icon={<ArrowLeft size={22} aria-hidden="true" />} onClick={() => goTo(step - 1)} className="sm:min-w-40">
+            <Button
+              variant="secondary"
+              size="lg"
+              icon={<ArrowLeft size={22} aria-hidden="true" />}
+              onClick={() => goTo(step - 1)}
+              className="sm:min-w-40"
+            >
               {t('common.back')}
             </Button>
           ) : (
@@ -222,10 +238,10 @@ export function CitizenReport() {
             icon={isReview ? <Send size={22} aria-hidden="true" /> : <ArrowRight size={22} aria-hidden="true" />}
             className="sm:min-w-48"
           >
-            {submitting ? 'Submitting…' : nextLabel}
+            {submitting ? translate('Submitting…') : nextLabel}
           </Button>
         </div>
       </form>
-    </>
+    </div>
   );
 }

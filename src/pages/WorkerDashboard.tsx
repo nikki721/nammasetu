@@ -1,15 +1,19 @@
-import { ClipboardCheck, MapPin, StickyNote } from 'lucide-react';
+import { ClipboardCheck, HardHat, MapPin, StickyNote } from 'lucide-react';
 import { useMemo } from 'react';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
+import { useDataVersion } from '../hooks/useDataVersion';
+import { useLanguage } from '../hooks/useLanguage';
 import { useSession } from '../hooks/useSession';
 import { dataService } from '../services/dataService';
 import { assignmentMeta } from '../utils';
 
 export function WorkerDashboard() {
   const { user } = useSession();
+  const { translate } = useLanguage();
+  const version = useDataVersion();
 
   const tasks = useMemo(() => {
     const worker = dataService.workers.getAll().find((w) => w.userId === user?.id);
@@ -18,28 +22,36 @@ export function WorkerDashboard() {
       .getAll()
       .filter((a) => a.workerId === worker.id && a.status !== 'completed')
       .map((assignment) => ({ assignment, issue: dataService.issues.getById(assignment.issueId) }));
-  }, [user?.id]);
+  }, [user?.id, version]);
 
   return (
     <>
-      <PageHeading title="My tasks" subtitle={`${tasks.length} to do`} />
+      <div className="mb-5 flex items-start gap-4 rounded-dialog bg-forest-100 p-5 text-forest-800">
+        <HardHat className="mt-1 shrink-0 text-forest-700" size={30} aria-hidden="true" />
+        <PageHeading title={translate('My tasks')} subtitle={`${tasks.length} ${translate('to do')}`} />
+      </div>
       {tasks.length === 0 ? (
-        <EmptyState icon={ClipboardCheck} title="No tasks right now" message="New work will appear here when it is assigned to you." />
+        <EmptyState
+          icon={ClipboardCheck}
+          title={translate('No tasks right now')}
+          message={translate('New work will appear here when it is assigned to you.')}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {tasks.map(({ assignment, issue }) => {
             const meta = assignmentMeta[assignment.status];
             return (
-              <Card key={assignment.id} className="flex flex-col gap-3 !p-5">
+              <Card key={assignment.id} className="flex flex-col gap-4 border-l-4 border-l-forest-600 !p-5">
                 <Badge tone={meta.tone} className="self-start !text-body">
-                  {meta.label}
+                  {translate(meta.label)}
                 </Badge>
-                <h2 className="text-headline">{issue?.title ?? 'Task'}</h2>
+                <h2 className="text-headline">{issue?.title ?? translate('Task')}</h2>
                 {issue && (
                   <p className="flex items-start gap-2 text-ink-soft">
                     <MapPin className="mt-1 shrink-0" size={20} aria-hidden="true" /> {issue.location.address}
                   </p>
                 )}
+                {issue?.description && <p className="text-body-lg">{issue.description}</p>}
                 {assignment.notes && (
                   <p className="flex items-start gap-2 text-ink-soft">
                     <StickyNote className="mt-1 shrink-0" size={20} aria-hidden="true" /> {assignment.notes}
@@ -50,9 +62,6 @@ export function WorkerDashboard() {
           })}
         </div>
       )}
-      <Card className="mt-6 border-dashed bg-transparent text-base text-ink-soft">
-        Placeholder dashboard. Navigation, starting work and completion photos come in later sessions.
-      </Card>
     </>
   );
 }

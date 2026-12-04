@@ -1,17 +1,23 @@
-import type { AssignmentStatus, IssueCategory, IssueStatus, Role, Severity } from '../types';
+import type { AssignmentStatus, IssueCategory, IssueStatus, Language, Role, Severity } from '../types';
 
 /** Join class names, skipping falsy values. */
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+export function formatDate(iso: string, language: Language = 'en'): string {
+  return new Date(iso).toLocaleDateString(language === 'kn' ? 'kn-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** "22 Nov 2026, 3:30 pm" */
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+export function formatDateTime(iso: string, language: Language = 'en'): string {
+  return new Date(iso).toLocaleString(language === 'kn' ? 'kn-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 export const roleHome: Record<Role, string> = {
@@ -84,8 +90,16 @@ export const priorityMeta: Record<Severity, { code: string; label: string; tone:
 };
 
 /** "5 min ago", "3 h ago", "2 d ago", otherwise a calendar date. */
-export function formatRelative(iso: string, now: Date = new Date()): string {
+export function formatRelative(iso: string, now: Date = new Date(), language: Language = 'en'): string {
   const minutes = Math.round((now.getTime() - new Date(iso).getTime()) / 60000);
+  if (language === 'kn') {
+    const relative = new Intl.RelativeTimeFormat('kn-IN', { numeric: 'auto' });
+    if (minutes < 1) return relative.format(0, 'second');
+    if (minutes < 60) return relative.format(-minutes, 'minute');
+    if (minutes < 1440) return relative.format(-Math.round(minutes / 60), 'hour');
+    if (minutes < 10080) return relative.format(-Math.round(minutes / 1440), 'day');
+    return formatDate(iso, language);
+  }
   if (minutes < 1) return 'Just now';
   if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.round(minutes / 60);
@@ -108,10 +122,11 @@ export function formatDistance(km: number): string {
 }
 
 /** "Sat 22 Nov, 7:30 AM". */
-export function formatEventDate(iso: string): string {
+export function formatEventDate(iso: string, language: Language = 'en'): string {
+  const locale = language === 'kn' ? 'kn-IN' : 'en-IN';
   const d = new Date(iso);
-  const day = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
-  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+  const day = d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
   return `${day}, ${time.toUpperCase()}`;
 }
 

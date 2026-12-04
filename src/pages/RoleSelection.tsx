@@ -13,13 +13,17 @@ import { roleHome } from '../utils';
 const roles: Array<{ role: Role; icon: LucideIcon; description: string }> = [
   { role: 'citizen', icon: MapPinned, description: 'Report problems in your neighbourhood, add photos and follow each report until it is fixed.' },
   { role: 'worker', icon: HardHat, description: 'See the jobs assigned to you, find the location, start work and mark it complete with a photo.' },
-  { role: 'admin', icon: LayoutDashboard, description: 'Review incoming reports, assign workers, manage departments and track how fast issues get resolved.' },
+  {
+    role: 'admin',
+    icon: LayoutDashboard,
+    description: 'Review incoming reports, assign workers, manage departments and track how fast issues get resolved.',
+  },
 ];
 
 /** Role selection (prototype only, not authentication). Each role signs in as a fictional demo identity. */
 export function RoleSelection() {
   const { enterAs } = useSession();
-  const { t } = useLanguage();
+  const { translate, t } = useLanguage();
   const navigate = useNavigate();
 
   const identities = useMemo(
@@ -50,7 +54,7 @@ export function RoleSelection() {
         <div className="mt-2 max-w-2xl">
           <h1 className="text-title">{t('roles.heading')}</h1>
           <p className="mt-2 text-body-lg text-ink-soft">
-            This is a demonstration. There is no sign-in: each role opens with a fictional demo identity so you can explore freely.
+            {translate('This is a demonstration. There is no sign-in: each role opens with a fictional demo identity so you can explore freely.')}
           </p>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -61,7 +65,7 @@ export function RoleSelection() {
                 key={role}
                 icon={icon}
                 title={role === 'worker' ? t('roles.title.worker') : t(`role.${role}`)}
-                description={description}
+                description={translate(description)}
                 identityName={user?.name ?? 'Demo user'}
                 identityDetail={user?.area}
                 actionLabel={t(`roles.continue.${role}`)}
@@ -70,7 +74,7 @@ export function RoleSelection() {
             );
           })}
         </div>
-        <p className="mt-6 text-caption text-ink-soft">Demo data is stored only in this browser and can be reset at any time.</p>
+        <p className="mt-6 text-caption text-ink-soft">{translate('Demo data is stored only in this browser and can be reset at any time.')}</p>
       </main>
     </div>
   );

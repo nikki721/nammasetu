@@ -1,3 +1,6 @@
+import { localizeInterface } from '../data/interfaceKannada';
+import type { Language } from '../types';
+
 /** Image rules and processing for citizen photos. */
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -44,7 +47,7 @@ function detectType(file: File): string {
 }
 
 /** Checks type and size before any work is done. Returns a helpful message, or null if the file is acceptable. */
-export function validateImageFile(file: File): string | null {
+export function validateImageFile(file: File, language: Language = 'en'): string | null {
   if (file.size === 0) return 'That file is empty. Please choose a different photo or take a new one.';
   const type = detectType(file);
   if (type === 'image/heic' || type === 'image/heif') {
@@ -53,10 +56,13 @@ export function validateImageFile(file: File): string | null {
   if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(type)) {
     const ext = extensionOf(file.name);
     const what = type.startsWith('image/') ? `${type.slice(6).toUpperCase()} images` : ext ? `.${ext} files` : 'That kind of file';
-    return `${what} cannot be used here. Please choose a JPG, PNG or WebP photo.`;
+    return localizeInterface('{format} cannot be used here. Please choose a JPG, PNG or WebP photo.', language, { format: what });
   }
   if (file.size > MAX_FILE_BYTES) {
-    return `That photo is ${formatBytes(file.size)}, which is over the ${MAX_FILE_MB} MB limit. Please choose a smaller photo or take a new one.`;
+    return localizeInterface('That photo is {size}, which is over the {max} MB limit. Please choose a smaller photo or take a new one.', language, {
+      size: formatBytes(file.size),
+      max: MAX_FILE_MB,
+    });
   }
   return null;
 }
@@ -78,14 +84,24 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 }
 
 /** Validates, then scales the photo down to a JPEG blob. Throws `ImageError` with a user-friendly message. */
-export async function processImage(file: File): Promise<ReportPhoto> {
-  const problem = validateImageFile(file);
+export async function processImage(file: File, language: Language = 'en'): Promise<ReportPhoto> {
+  const problem = validateImageFile(file, language);
   if (problem) throw new ImageError(problem);
 
   const img = await loadImage(file);
   const longest = Math.max(img.naturalWidth, img.naturalHeight);
   if (longest < MIN_SIDE_PX) {
-    throw new ImageError(`That photo is very small (${img.naturalWidth} by ${img.naturalHeight} pixels). Please choose a clearer photo, at least ${MIN_SIDE_PX} pixels wide.`);
+    throw new ImageError(
+      localizeInterface(
+        'That photo is very small ({width} by {height} pixels). Please choose a clearer photo, at least {min} pixels wide.',
+        language,
+        {
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          min: MIN_SIDE_PX,
+        },
+      ),
+    );
   }
 
   const scale = Math.min(1, MAX_SIDE_PX / longest);

@@ -1,10 +1,11 @@
+import { useLanguage } from '../hooks/useLanguage';
 import { MapPin, Phone, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Card } from '../components/ui/Card';
 import { useCitizenData } from '../hooks/useCitizenData';
 import { useSession } from '../hooks/useSession';
-import { initials, roleLabel } from '../utils';
+import { initials } from '../utils';
 
 function Row({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
@@ -20,13 +21,14 @@ function Row({ icon: Icon, label, value }: { icon: LucideIcon; label: string; va
 
 /** Profile: who the citizen is, where they are, and a summary of their reports. */
 export function CitizenProfile() {
+  const { translate, t } = useLanguage();
   const { user } = useSession();
   const { locality, counts } = useCitizenData();
-  const name = user?.name ?? 'Citizen';
+  const name = user?.name ?? t('role.citizen');
 
   return (
     <>
-      <PageHeading title="Profile" />
+      <PageHeading title={translate('Profile')} />
       <Card className="mb-4 flex items-center gap-4">
         <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-forest-600 text-headline text-white">
           {initials(name)}
@@ -34,18 +36,18 @@ export function CitizenProfile() {
         <div className="min-w-0">
           <p className="text-headline">{name}</p>
           <p className="text-caption text-ink-soft">
-            {roleLabel.citizen} · {counts.submitted} reports, {counts.resolved} resolved
+            {t('role.citizen')} · {translate('{submitted} reports, {resolved} resolved', counts)}
           </p>
         </div>
       </Card>
       <Card className="!py-1">
         <dl className="divide-y divide-line">
-          <Row icon={UserRound} label="Name" value={name} />
-          <Row icon={Phone} label="Phone" value={user?.phone ?? 'Not added'} />
-          <Row icon={MapPin} label="Locality" value={`${locality.name}, ${locality.ward}, ${locality.city}`} />
+          <Row icon={UserRound} label={translate('Name')} value={name} />
+          <Row icon={Phone} label={translate('Phone')} value={user?.phone ?? translate('Not added')} />
+          <Row icon={MapPin} label={translate('Locality')} value={`${locality.name}, ${locality.ward}, ${locality.city}`} />
         </dl>
       </Card>
-      <p className="mt-4 text-caption text-ink-soft">Demo profile with fictional details. Editing the profile comes later.</p>
+      <p className="mt-4 text-caption text-ink-soft">{translate('Demo profile with fictional details. Editing the profile comes later.')}</p>
     </>
   );
 }

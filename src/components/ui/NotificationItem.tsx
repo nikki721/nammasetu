@@ -1,4 +1,18 @@
-import { BadgeCheck, Building2, Camera, CheckCircle2, ChevronRight, ClipboardList, FilePlus2, Info, RotateCcw, UserCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
+import {
+  BadgeCheck,
+  Building2,
+  Camera,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  FilePlus2,
+  Info,
+  RotateCcw,
+  UserCheck,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import type { Notification, NotificationEvent, NotificationType } from '../../types';
 import { cn, formatRelative, type Tone } from '../../utils';
@@ -22,6 +36,18 @@ const events: Record<NotificationEvent, { icon: LucideIcon; tone: Tone }> = {
   issue_reopened: { icon: RotateCcw, tone: 'critical' },
 };
 
+// Older notifications contain rendered English messages, without structured event details.
+const eventMessages: Record<NotificationEvent, string> = {
+  report_submitted: 'Your report was received. Follow its progress in My Reports.',
+  report_verified: 'An officer has checked your report and it is now under review.',
+  department_assigned: 'Your report has been sent to the relevant department.',
+  worker_assigned: 'A worker has been assigned to your report.',
+  work_started: 'Work on your report has started at the location.',
+  completion_photo_submitted: 'The worker uploaded a photograph of the finished work. It is being checked before your report is closed.',
+  issue_resolved: 'Your report has been resolved. Thank you for helping.',
+  issue_reopened: 'Your report was reopened and will be looked at again.',
+};
+
 const iconTones: Record<Tone, string> = {
   neutral: 'bg-forest-50 text-forest-600',
   pending: 'bg-pending-bg text-pending-text',
@@ -36,7 +62,7 @@ interface NotificationItemProps {
 }
 
 export function NotificationItem({ notification, onSelect }: NotificationItemProps) {
-  const { t } = useLanguage();
+  const { translate, t, language } = useLanguage();
   const { icon: Icon, tone } = notification.event ? events[notification.event] : types[notification.type];
 
   const body = (
@@ -45,12 +71,18 @@ export function NotificationItem({ notification, onSelect }: NotificationItemPro
         <Icon size={20} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-start justify-between gap-3">
-          <span className={cn('block leading-snug', notification.read ? 'font-medium' : 'font-bold')}>{notification.title}</span>
-          <span className="shrink-0 text-caption text-ink-soft">{formatRelative(notification.createdAt)}</span>
+        <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <span className={cn('block leading-snug', notification.read ? 'font-medium' : 'font-bold')}>{translate(notification.title)}</span>
+          <span className="shrink-0 text-caption text-ink-soft">{formatRelative(notification.createdAt, undefined, language)}</span>
         </span>
-        <span className="mt-0.5 block text-caption text-ink-soft">{notification.message}</span>
-        {notification.issueId && <span className="mt-1 block break-all text-caption text-ink-faint">Report ID: {notification.issueId}</span>}
+        <span className="mt-0.5 block text-caption text-ink-soft">
+          {language === 'kn' && notification.event ? translate(eventMessages[notification.event]) : translate(notification.message)}
+        </span>
+        {notification.issueId && (
+          <span className="mt-1 block break-all text-caption text-ink-soft">
+            {translate('Report ID:')} {notification.issueId}
+          </span>
+        )}
       </span>
       {!notification.read && (
         <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-forest-600">

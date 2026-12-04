@@ -52,7 +52,7 @@ export function Dialog({ open, onClose, placement = 'center', role = 'dialog', l
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className={cn(placements[placement])}
+      className={cn(placements[placement], placement === 'left' ? 'dialog-drawer' : 'dialog-panel')}
     >
       {children}
     </dialog>

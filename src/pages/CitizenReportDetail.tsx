@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 import { ArrowLeft, Calendar, FileSearch, MapPin, Sparkles } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { AnalysisResultCard } from '../components/citizen/analysis/AnalysisResultCard';
@@ -24,11 +25,19 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 /** /citizen/my-reports/:id: one of the citizen's own reports, read live from the shared data layer. */
 export function CitizenReportDetail() {
+  const { translate, language } = useLanguage();
   const { id = '' } = useParams();
   const report = useMyReport(id);
 
   if (!report) {
-    return <EmptyState icon={FileSearch} title="Report not found" message="We could not find that report. It may belong to another account." action={<ButtonLink to="/citizen/my-reports">Go to My Reports</ButtonLink>} />;
+    return (
+      <EmptyState
+        icon={FileSearch}
+        title={translate('Report not found')}
+        message={translate('We could not find that report. It may belong to another account.')}
+        action={<ButtonLink to="/citizen/my-reports">{translate('Go to My Reports')}</ButtonLink>}
+      />
+    );
   }
   const { issue, worker, department, departmentConfirmed, timeline } = report;
   const waiting = issue.status === 'reported' || issue.status === 'under_review';
@@ -36,74 +45,88 @@ export function CitizenReportDetail() {
   return (
     <>
       <ButtonLink to="/citizen/my-reports" variant="ghost" size="sm" icon={<ArrowLeft size={16} aria-hidden="true" />} className="mb-2 -ml-2">
-        My Reports
+        {translate('My Reports')}
       </ButtonLink>
-      <PageHeading title={issue.title} subtitle={categoryLabel[issue.category]} />
+      <PageHeading title={issue.title} subtitle={translate(categoryLabel[issue.category])} />
 
       <div className="flex flex-col gap-6">
         <section>
-          <SectionHeading title="Original photograph" />
+          <SectionHeading title={translate('Original photograph')} />
           <IssuePhoto issue={issue} variant="hero" placeholder />
         </section>
 
         <section>
-          <SectionHeading title="Status" />
+          <SectionHeading title={translate('Status')} />
           <Card>
             <dl className="divide-y divide-line">
-              <Row label="Current status">
+              <Row label={translate('Current status')}>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={issue.status} className="text-body" />
                 </div>
-                <p className="mt-1 text-ink-soft">{statusDescription[issue.status]}</p>
-                <p className="mt-0.5 text-caption text-ink-faint">Last updated {formatDateTime(issue.updatedAt)}</p>
+                <p className="mt-1 text-ink-soft">{translate(statusDescription[issue.status])}</p>
+                <p className="mt-0.5 text-caption text-ink-faint">
+                  {translate('Last updated')} {formatDateTime(issue.updatedAt, language)}
+                </p>
               </Row>
-              <Row label="Priority">
+              <Row label={translate('Priority')}>
                 {issue.ai ? (
                   <p className="flex flex-wrap items-center gap-2">
                     <PriorityBadge priority={issue.ai.severity} className="text-body" />
                     {issue.ai.priorityScore !== undefined && <span className="font-semibold">{issue.ai.priorityScore} / 100</span>}
                   </p>
                 ) : (
-                  <Badge>Not analysed yet</Badge>
+                  <Badge>{translate('Not analysed yet')}</Badge>
                 )}
               </Row>
-              <Row label="Department">
+              <Row label={translate('Department')}>
                 {department ? (
                   <>
                     <p className="font-semibold">{department.name}</p>
-                    {!departmentConfirmed && <p className="text-caption text-ink-soft">Suggested by the analysis. An officer will confirm it.</p>}
+                    {!departmentConfirmed && (
+                      <p className="text-caption text-ink-soft">{translate('Suggested by the analysis. An officer will confirm it.')}</p>
+                    )}
                   </>
                 ) : (
-                  <span className="text-ink-soft">Not decided yet</span>
+                  <span className="text-ink-soft">{translate('Not decided yet')}</span>
                 )}
               </Row>
-              <Row label="Assigned worker">
-                {worker ? <span className="font-semibold">{worker.name}</span> : <span className="text-ink-soft">{waiting ? 'No worker assigned yet' : 'No worker details recorded'}</span>}
+              <Row label={translate('Assigned worker')}>
+                {worker ? (
+                  <span className="font-semibold">{worker.name}</span>
+                ) : (
+                  <span className="text-ink-soft">{waiting ? translate('No worker assigned yet') : translate('No worker details recorded')}</span>
+                )}
               </Row>
             </dl>
           </Card>
         </section>
 
         <section>
-          <SectionHeading title="Progress" />
+          <SectionHeading title={translate('Progress')} />
           <Card>
             <ProgressTimeline steps={timeline} />
           </Card>
         </section>
 
         <section>
-          <SectionHeading title="Issue information" />
+          <SectionHeading title={translate('Issue information')} />
           <Card>
             <dl className="divide-y divide-line">
-              <Row label="Report ID">
+              <Row label={translate('Report ID')}>
                 <div className="flex items-center justify-between gap-3">
                   <span className="break-all font-semibold">{issue.id}</span>
                   <CopyButton value={issue.id} />
                 </div>
               </Row>
-              <Row label="Category">{categoryLabel[issue.category]}</Row>
-              <Row label="Description">{issue.description ? <span className="whitespace-pre-wrap">{issue.description}</span> : <span className="text-ink-soft">No description added</span>}</Row>
-              <Row label="Location">
+              <Row label={translate('Category')}>{translate(categoryLabel[issue.category])}</Row>
+              <Row label={translate('Description')}>
+                {issue.description ? (
+                  <span className="whitespace-pre-wrap">{issue.description}</span>
+                ) : (
+                  <span className="text-ink-soft">{translate('No description added')}</span>
+                )}
+              </Row>
+              <Row label={translate('Location')}>
                 <p className="flex items-start gap-1.5">
                   <MapPin size={18} className="mt-0.5 shrink-0 text-ink-soft" aria-hidden="true" /> {issue.location.address}
                 </p>
@@ -113,9 +136,9 @@ export function CitizenReportDetail() {
                   {issue.location.source === 'manual' && ' · Typed by you'}
                 </p>
               </Row>
-              <Row label="Submitted">
+              <Row label={translate('Submitted')}>
                 <p className="flex items-center gap-1.5">
-                  <Calendar size={18} className="shrink-0 text-ink-soft" aria-hidden="true" /> {formatDate(issue.createdAt)}
+                  <Calendar size={18} className="shrink-0 text-ink-soft" aria-hidden="true" /> {formatDate(issue.createdAt, language)}
                 </p>
               </Row>
             </dl>
@@ -123,17 +146,17 @@ export function CitizenReportDetail() {
         </section>
 
         <section>
-          <SectionHeading title="AI analysis" />
+          <SectionHeading title={translate('AI analysis')} />
           {issue.ai ? (
             <AnalysisResultCard issue={issue} />
           ) : (
             <EmptyState
               icon={Sparkles}
-              title="No analysis yet"
-              message="This report has not been analysed. Run the simulated analysis to see its severity and priority."
+              title={translate('No analysis yet')}
+              message={translate('This report has not been analysed. Run the simulated analysis to see its severity and priority.')}
               action={
                 <ButtonLink to={`/citizen/my-reports/${issue.id}/analysis`} state={{ fresh: true }}>
-                  Run analysis
+                  {translate('Run analysis')}
                 </ButtonLink>
               }
             />

@@ -1,3 +1,4 @@
+import { useLanguage } from '../../hooks/useLanguage';
 import { Calendar, Check, MapPin, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useSession } from '../../hooks/useSession';
@@ -10,6 +11,7 @@ import { Card } from '../ui/Card';
 
 /** A community event with a Join / Joined toggle. The choice is saved through dataService. */
 export function InitiativeCard({ initiative }: { initiative: Initiative }) {
+  const { translate, language } = useLanguage();
   const { user } = useSession();
   const [joined, setJoined] = useState(() => !!user && initiative.joinedUserIds.includes(user.id));
   const Icon = initiativeIcon[initiative.category];
@@ -34,19 +36,21 @@ export function InitiativeCard({ initiative }: { initiative: Initiative }) {
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-body font-semibold leading-snug">{initiative.title}</h3>
-          <p className="mt-0.5 text-caption text-ink-soft">By {initiative.organiser}</p>
+          <p className="mt-0.5 text-caption text-ink-soft">
+            {translate('By')} {initiative.organiser}
+          </p>
         </div>
       </div>
       <p className="text-caption text-ink-soft">{initiative.description}</p>
       <ul className="flex flex-col gap-1 text-caption text-ink-soft">
         <li className="flex items-center gap-1.5">
-          <Calendar size={16} className="shrink-0" aria-hidden="true" /> {formatEventDate(initiative.date)}
+          <Calendar size={16} className="shrink-0" aria-hidden="true" /> {formatEventDate(initiative.date, language)}
         </li>
         <li className="flex items-center gap-1.5">
           <MapPin size={16} className="shrink-0" aria-hidden="true" /> {initiative.venue}
         </li>
         <li className="flex items-center gap-1.5">
-          <Users size={16} className="shrink-0" aria-hidden="true" /> {volunteers} neighbours joining
+          <Users size={16} className="shrink-0" aria-hidden="true" /> {volunteers} {translate('neighbours joining')}
         </li>
       </ul>
       <Button
@@ -56,7 +60,7 @@ export function InitiativeCard({ initiative }: { initiative: Initiative }) {
         icon={joined ? <Check size={20} aria-hidden="true" /> : undefined}
         onClick={toggle}
       >
-        {joined ? 'You are joining' : 'Join'}
+        {joined ? translate('You are joining') : translate('Join')}
       </Button>
     </Card>
   );
