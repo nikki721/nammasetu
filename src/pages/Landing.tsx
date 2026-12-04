@@ -8,6 +8,7 @@ import {
   FileText,
   HandHeart,
   HardHat,
+  Play,
   Sprout,
   Users,
   type LucideIcon,
@@ -90,9 +91,12 @@ export function Landing() {
             <p className="mt-4 max-w-lg text-body-lg text-ink-soft">
               {translate('Report a pothole, a broken streetlight or a blocked drain. Follow the work from your first photo to the finished repair.')}
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <ButtonLink to="/get-started" size="lg" className="sm:min-w-44" icon={<ArrowRight size={19} aria-hidden="true" />}>
                 {t('landing.getStarted')}
+              </ButtonLink>
+              <ButtonLink to="/demo" variant="secondary" size="lg" icon={<Play size={18} aria-hidden="true" />}>
+                {t('landing.watchDemo')}
               </ButtonLink>
               <a
                 href="#how-it-works"

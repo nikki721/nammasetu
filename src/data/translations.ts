@@ -55,6 +55,7 @@ const en = {
 
   // Landing and role selection
   'landing.getStarted': 'Get Started',
+  'landing.watchDemo': 'Watch Demo',
   'landing.howItWorks': 'See how it works',
   'landing.backHome': 'Back to home',
   'roles.heading': 'Choose how you want to explore',
@@ -109,6 +110,7 @@ const kn: Record<TranslationKey, string> = {
   'role.admin': 'ನಿರ್ವಾಹಕ',
 
   'landing.getStarted': 'ಪ್ರಾರಂಭಿಸಿ',
+  'landing.watchDemo': 'ಪ್ರಾತ್ಯಕ್ಷಿಕೆ ನೋಡಿ',
   'landing.howItWorks': 'ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
   'landing.backHome': 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ',
   'roles.heading': 'ನೀವು ಹೇಗೆ ಬಳಸಲು ಬಯಸುತ್ತೀರಿ ಎಂದು ಆರಿಸಿ',
