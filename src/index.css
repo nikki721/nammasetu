@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-paper font-sans text-body text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-forest-600;
+  }
+  /* Native <dialog> defaults vary by browser; reset so Dialog.tsx controls everything. */
+  dialog {
+    @apply m-0 border-0 bg-transparent p-0 text-ink;
+  }
+  dialog::backdrop {
+    background: rgba(28, 36, 32, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
