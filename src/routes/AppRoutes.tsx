@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { CitizenLayout } from '../layouts/CitizenLayout';
@@ -16,7 +17,10 @@ import { DesignSystem } from '../pages/DesignSystem';
 import { Landing } from '../pages/Landing';
 import { RoleSelection } from '../pages/RoleSelection';
 import { WorkerDashboard } from '../pages/WorkerDashboard';
+import { LoadingState } from '../components/ui/LoadingState';
 import { RoleGuard } from './RoleGuard';
+
+const ProductDemo = lazy(() => import('../pages/ProductDemo').then((module) => ({ default: module.ProductDemo })));
 
 /** /citizen/reports[/:id[/analysis]] became /citizen/my-reports[...]. Keeps query string and router state. */
 function LegacyReportsRedirect({ analysis = false }: { analysis?: boolean }) {
@@ -30,6 +34,14 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route
+        path="/demo"
+        element={
+          <Suspense fallback={<LoadingState fullPage />}>
+            <ProductDemo />
+          </Suspense>
+        }
+      />
       <Route path="/get-started" element={<RoleSelection />} />
       <Route path="/design-system" element={<DesignSystem />} />
       <Route element={<RoleGuard role="citizen" />}>

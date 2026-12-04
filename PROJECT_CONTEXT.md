@@ -204,6 +204,7 @@ Large touch targets (`size="lg"`, `control-lg`), icon plus text labels, minimal 
 | Path | Page | Layout | Guard |
 |---|---|---|---|
 | `/` | `Landing` (marketing page) | none | public |
+| `/demo` | `ProductDemo` (interactive product walkthrough) | presentation | public |
 | `/get-started` | `RoleSelection` | none | public |
 | `/design-system` | `DesignSystem` | none | public |
 | `/citizen` | `CitizenDashboard` (Home) | `CitizenLayout` | role = citizen |
@@ -404,6 +405,23 @@ All data access goes through `dataService`; pages never touch `localStorage` dir
 - Shared styling uses deeper forest and off-white tokens, white surfaces, clearer focus targets, more legible metadata and local Inter and Noto Sans Kannada fonts. Short entrance, drawer, button and progress transitions honor reduced motion. No animation library or external image service is used at runtime.
 - Validation: the production build includes the TypeScript check. Headless Chromium verification covered public, citizen, worker and admin routes, including legacy report links, at 320, 390, 768, 1024 and 1440 pixels in English and Kannada. The end-to-end browser check submitted a report with a photo, opened the analysis and timeline, marked notifications as read, and exercised admin search, filtering and the mobile drawer. Physical device camera capture was not exercised.
 - Asset inventory: `public/images/bengaluru-street.webp` is an original AI-generated illustrative streetscape inspired by Bengaluru, bundled locally and used only on the landing page. It does not depict evidence from a real report. No externally sourced photographs were used. The existing bridge logo and favicon are project assets, and submitted photos remain browser-local.
+
+**Interactive product demonstration**
+- Watch Demo on the landing page opens the public `/demo` route. The lazy-loaded walkthrough uses nine chapters: notice, capture, submit, analyse, coordinate, accept, repair, resolve and imagine. Play follows the shared timeline. The chapter selector and illustrated interface actions also work while paused. Explore NammaSetu opens the regular role picker.
+- `src/components/demo/story.ts` pairs English and Kannada copy, scripts and chapter timings. The shared language switcher changes the presentation without resetting playback position. Captions default to on and audio to muted. Optional browser speech synthesis selects only a voice for the chosen language. If the browser cannot narrate, the text captions still work. Motion is restrained and respects reduced-motion preferences.
+- Validation: Chromium exercised all nine scenes in autoplay and manual mode, interactive phase actions, pause and resume, restart, chapter selection, subtitle toggling, voice absence, simulated English and Kannada voices, and language switching without resetting the timeline. Four viewport widths (320, 390, 768 and 1440 pixels) in both languages passed 72 scene and image checks.
+- The walkthrough uses the illustrative report `NMS-2026-0001`. The six AI agents, 88/100 score, department assignment, field repair, completion review and resolved notification are scripted. These actions never write to the actual report store, issue queue or session. The priority shown is a storyboard value, independent of the application’s simulated scoring rules.
+- Asset inventory: reused `public/images/bengaluru-street.webp` and added these locally bundled AI-generated WebP stills. They illustrate the story and are not real incident evidence. No external stock photos or footage were incorporated.
+  - `public/demo/capture.webp`: Bengaluru resident illustrating smartphone capture from the footpath.
+  - `public/demo/pothole.webp` and `public/demo/completed.webp`: matched before and after illustrations of the road surface.
+  - `public/demo/worker.webp`: road worker illustrating pothole repair.
+  - `public/demo/{footpath,green-street,community,garden}.webp`: accessible footpath, tree-lined road, volunteer clean-up and planting, and maintained public garden.
+- To add genuine footage, provide permission-cleared landscape MP4 clips (H.264, ideally 720p or 1080p, about 6–12 seconds each). Film the following clips with participant permission and no identifiable bystanders or number plates:
+  1. `problem.mp4`: wide Bengaluru street, a pedestrian walking safely on the footpath, noticing a pothole, then a close-up of the damage.
+  2. `capture.mp4`: a two-shot or sequence showing the person photographing that pothole from the footpath and a close-up of the phone camera. If an actual app screen is visible, use a demo account.
+  3. `repair.mp4`: an authorised crew securing and filling the pothole, compacting the asphalt and capturing the completed repair.
+  4. Optional `vision.mp4`: repaired road and footpath, green street, volunteer clean-up or planting, and a public-space wide shot.
+  Add those files in `public/demo/`, then map each scene ID to its local video URL in `src/components/demo/DemoMedia.tsx` using the app base path. Keep the stills as posters and fallbacks. Supply original and completion stills of the same location and angle to replace the comparison images. Video audio is muted so narration and subtitles remain independent of the source footage.
 
 **Not built yet**
 - Citizens confirming that a fix is verified (the Awaiting Verification to Resolved step); editing or cancelling a report; real GPS (replace `simulateGps` in `reportService.ts` with `navigator.geolocation` and reverse geocoding); multiple photos; saving the whole draft (including the photo) across reloads, which would help phones that reload the page after the camera app closes; deleting an issue's photo when an issue is deleted (no delete feature yet, call `photoStore.remove(issue.photoId)` when one is added).

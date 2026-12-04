@@ -1,0 +1,238 @@
+.demo-page {
+  @apply min-h-screen bg-[#0d1714] text-white;
+}
+.demo-top {
+  @apply sticky top-0 z-30 mx-auto flex max-w-[1440px] items-center justify-between gap-3 bg-[#0d1714] px-4 py-4 sm:px-8;
+}
+.demo-identity {
+  @apply flex min-w-0 items-center gap-4;
+}
+.demo-identity > a {
+  @apply text-white;
+}
+.demo-identity > span {
+  @apply hidden border-l border-white/20 pl-4 text-caption text-forest-100 sm:inline;
+}
+.demo-top [role='group'] {
+  @apply text-ink;
+}
+.demo-main {
+  @apply mx-auto max-w-[1440px] px-3 pb-5 sm:px-8;
+}
+.demo-stage {
+  @apply relative isolate flex min-h-[min(670px,75svh)] flex-col justify-end overflow-hidden rounded-dialog bg-forest-800;
+}
+.demo-media,
+.demo-montage,
+.demo-shade {
+  @apply absolute inset-0 -z-10;
+}
+.demo-media img,
+.demo-media video {
+  @apply h-full w-full object-cover;
+}
+.demo-media img {
+  transform: scale(var(--demo-image-scale, 1));
+  transition: transform 180ms linear;
+}
+.demo-shade {
+  background:
+    linear-gradient(90deg, rgb(7 17 15 / 0.94) 0%, rgb(7 17 15 / 0.68) 46%, rgb(7 17 15 / 0.22) 100%),
+    linear-gradient(0deg, rgb(7 17 15 / 0.85), transparent 54%);
+}
+.demo-montage {
+  @apply grid grid-cols-2 grid-rows-2 gap-1;
+}
+.demo-montage img {
+  @apply h-full min-h-0 w-full object-cover;
+}
+.demo-stage[data-scene='vision'] .demo-shade {
+  background: linear-gradient(90deg, rgb(7 17 15 / 0.94), rgb(7 17 15 / 0.32));
+}
+.demo-scene {
+  @apply grid items-center gap-6 px-5 pb-6 pt-16 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.82fr)] lg:gap-12 lg:px-14 lg:py-14;
+  animation: demo-reveal 450ms ease-out;
+}
+.demo-editorial {
+  @apply min-w-0 max-w-2xl;
+}
+.demo-editorial h1 {
+  @apply mt-4 max-w-[17ch] text-display text-white sm:text-5xl lg:text-6xl lg:leading-[1.08];
+  text-wrap: balance;
+}
+.demo-kicker {
+  @apply inline-flex flex-wrap items-center gap-2 rounded-full border border-white/25 bg-black/30 px-3 py-1 text-caption font-semibold text-forest-100;
+}
+.demo-kicker > span {
+  @apply h-2 w-2 rounded-full bg-forest-200;
+}
+.demo-lead {
+  @apply mt-4 max-w-prose text-body-lg text-forest-100;
+}
+.demo-editorial > a,
+.demo-editorial > button {
+  @apply mt-5;
+}
+.demo-brand {
+  @apply mt-5 text-headline font-bold tracking-tight;
+}
+.demo-caption-area {
+  @apply flex min-h-[5.25rem] items-end justify-center px-3 pb-4 sm:px-6;
+}
+.demo-caption {
+  @apply max-w-3xl rounded-control bg-[#0a1411]/95 px-4 py-2 text-center text-caption text-white sm:text-body;
+}
+.demo-panel {
+  @apply w-full self-center justify-self-center overflow-hidden rounded-dialog border border-white/40 bg-white text-ink shadow-dialog;
+}
+.demo-phone {
+  @apply max-w-sm;
+}
+.demo-panel-wide {
+  @apply max-w-lg;
+}
+.demo-panel-header {
+  @apply flex items-center gap-2 border-b border-line bg-forest-50 px-4 py-3 font-semibold text-forest-800;
+}
+.demo-panel-header svg,
+.demo-place svg,
+.demo-receipt svg,
+.demo-agents svg,
+.demo-impact svg {
+  @apply shrink-0;
+}
+.demo-panel-body {
+  @apply flex flex-col items-start gap-3 p-4 sm:p-5;
+}
+.demo-panel h2 {
+  @apply text-headline text-ink;
+}
+.demo-fields {
+  @apply grid w-full gap-2;
+}
+.demo-fields-grid {
+  @apply sm:grid-cols-2;
+}
+.demo-fields > div {
+  @apply min-w-0 rounded-control bg-surface px-3 py-2;
+}
+.demo-fields dt,
+.demo-muted,
+.demo-place,
+.demo-register span {
+  @apply text-caption text-ink-soft;
+}
+.demo-fields dd {
+  @apply font-semibold;
+}
+.demo-fields dd > div {
+  @apply mt-1;
+}
+.demo-place,
+.demo-impact {
+  @apply flex items-center gap-2;
+}
+.demo-proof {
+  @apply h-32 w-full rounded-control object-cover sm:h-36;
+}
+.demo-receipt {
+  @apply flex w-full items-start gap-2 rounded-control bg-done-bg p-3 font-semibold text-done-text;
+}
+.demo-receipt strong {
+  @apply block text-caption;
+}
+.demo-agents {
+  @apply grid w-full grid-cols-1 gap-1.5 sm:grid-cols-2;
+}
+.demo-agents li {
+  @apply flex items-center gap-2 rounded-control bg-surface px-2 py-1.5 text-caption text-ink-soft;
+}
+.demo-agents li[data-status='active'] {
+  @apply bg-pending-bg font-semibold text-pending-text;
+}
+.demo-agents li[data-status='done'] {
+  @apply bg-done-bg text-done-text;
+}
+.demo-register {
+  @apply flex w-full items-start justify-between gap-2;
+}
+.demo-comparison {
+  @apply grid w-full grid-cols-2 gap-2;
+}
+.demo-comparison figure {
+  @apply relative min-w-0 overflow-hidden rounded-control;
+}
+.demo-comparison figcaption {
+  @apply absolute bottom-1 left-1 rounded bg-black/80 px-2 py-1 text-caption text-white;
+}
+.demo-impact {
+  @apply font-semibold text-forest-800;
+}
+.demo-console {
+  @apply mt-3 rounded-dialog border border-white/15 bg-white/[.045] px-3 py-2 sm:px-5;
+}
+.demo-control-row {
+  @apply flex flex-wrap items-center justify-between gap-2 py-1;
+}
+.demo-transport,
+.demo-preferences {
+  @apply flex flex-wrap items-center gap-1;
+}
+.demo-console .demo-icon {
+  @apply w-control px-0 text-white hover:bg-white/10 hover:text-white;
+}
+.demo-console .demo-toggle {
+  @apply px-2 text-caption text-forest-100 hover:bg-white/10 hover:text-white;
+}
+.demo-toggle[aria-pressed='true'] {
+  @apply bg-white/10 text-white;
+}
+.demo-meter {
+  @apply mt-2 h-1 overflow-hidden rounded-full bg-white/15;
+}
+.demo-meter > span {
+  @apply block h-full bg-forest-200;
+  transition: width 80ms linear;
+}
+.demo-timeline {
+  @apply mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-9;
+}
+.demo-timeline button {
+  @apply flex h-full min-h-control w-full flex-col items-start justify-center gap-0.5 rounded-control px-2 py-1 text-left text-caption text-forest-100 transition-colors hover:bg-white/10;
+}
+.demo-timeline button > span:first-child {
+  @apply font-semibold tabular-nums;
+}
+.demo-timeline button[aria-current='step'] {
+  @apply bg-forest-100 text-forest-800;
+}
+.demo-timeline button[data-visited='true'] > span:first-child {
+  @apply text-forest-200;
+}
+.demo-voice,
+.demo-disclosure {
+  @apply px-1 pt-2 text-caption text-forest-100;
+}
+@keyframes demo-reveal {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
+}
+@media (max-width: 1023px) {
+  .demo-shade {
+    background: linear-gradient(180deg, rgb(7 17 15 / 0.88), rgb(7 17 15 / 0.48) 54%, rgb(7 17 15 / 0.92));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-media img {
+    transform: none;
+  }
+}
+.demo-brand > a {
+  @apply text-white;
+}
