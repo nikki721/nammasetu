@@ -1,3 +1,4 @@
+import type { InterfaceValues } from '../data/interfaceKannada';
 import { dataService } from './dataService';
 import type { AIAnalysis, CivicIssue, Department, IssueCategory, Severity } from '../types';
 import { distanceKm, priorityMeta } from '../utils';
@@ -37,7 +38,8 @@ const baseRisk: Record<IssueCategory, number> = {
   park: 18,
 };
 
-const urgentWords = /\b(deep|large|huge|big|wide|accident|injur\w*|danger\w*|fell|fallen|blocked|overflow\w*|children|child|school|elderly|night|dark|sparking|exposed|wires?|bleeding|crash\w*)\b/gi;
+const urgentWords =
+  /\b(deep|large|huge|big|wide|accident|injur\w*|danger\w*|fell|fallen|blocked|overflow\w*|children|child|school|elderly|night|dark|sparking|exposed|wires?|bleeding|crash\w*)\b/gi;
 const minorWords = /\b(small|minor|tiny|little|slight|shallow)\b/gi;
 const sensitivePlaces = /\b(school|hospital|junction|signal|main road|highway|metro|bus stop|market|temple|crossing|flyover|college)\b/i;
 
@@ -116,7 +118,13 @@ export function analyzeIssue(issue: CivicIssue, allIssues: CivicIssue[], departm
 
   // 2. Duplicate check: other unresolved reports of the same kind within 200 m.
   const duplicateIssueIds = allIssues
-    .filter((o) => o.id !== issue.id && o.status !== 'resolved' && (o.ai?.detectedCategory ?? o.category) === detectedCategory && distanceKm(o.location, issue.location) <= DUPLICATE_RADIUS_KM)
+    .filter(
+      (o) =>
+        o.id !== issue.id &&
+        o.status !== 'resolved' &&
+        (o.ai?.detectedCategory ?? o.category) === detectedCategory &&
+        distanceKm(o.location, issue.location) <= DUPLICATE_RADIUS_KM,
+    )
     .map((o) => o.id);
 
   // 3. Risk score (also the priority score): base risk for the category, then adjustments.
@@ -146,7 +154,9 @@ export function analyzeIssue(issue: CivicIssue, allIssues: CivicIssue[], departm
   while (used.has(`NS-P${level}-${digits}`)) digits = digits >= 9999 ? 1000 : digits + 1;
 
   const place = issue.location.landmark ? ` near ${issue.location.landmark}` : '';
-  const dupNote = duplicateIssueIds.length ? ` ${duplicateIssueIds.length} similar report${duplicateIssueIds.length > 1 ? 's' : ''} within 200 m.` : '';
+  const dupNote = duplicateIssueIds.length
+    ? ` ${duplicateIssueIds.length} similar report${duplicateIssueIds.length > 1 ? 's' : ''} within 200 m.`
+    : '';
   const summary = `${damageType}${place}. ${riskNote[detectedCategory] ?? 'Needs a site visit.'}${dupNote}`;
 
   return {
@@ -183,15 +193,50 @@ export interface AnalysisStage {
   durationMs: number;
 }
 
-export function buildStages(issue: CivicIssue, ai: AIAnalysis, categoryName: (c: IssueCategory) => string, severityName: (s: Severity) => string): AnalysisStage[] {
+export function buildStages(
+  issue: CivicIssue,
+  ai: AIAnalysis,
+  categoryName: (c: IssueCategory) => string,
+  severityName: (s: Severity) => string,
+  translate?: (text: string, values?: InterfaceValues) => string,
+): AnalysisStage[] {
   const dups = ai.duplicateIssueIds?.length ?? 0;
   return [
     { title: 'Image received', activeText: 'Receiving your photo…', doneText: 'Your photo came with the report', durationMs: 800 },
-    { title: 'Detecting the issue', activeText: 'Working out the type of problem…', doneText: `Detected: ${categoryName(ai.detectedCategory ?? issue.category)}`, durationMs: 1300 },
+    {
+      title: 'Detecting the issue',
+      activeText: 'Working out the type of problem…',
+      doneText:
+        translate?.('Detected: {category}', { category: categoryName(ai.detectedCategory ?? issue.category) }) ??
+        `Detected: ${categoryName(ai.detectedCategory ?? issue.category)}`,
+      durationMs: 1300,
+    },
     { title: 'Classifying the damage', activeText: 'Describing the damage…', doneText: ai.damageType ?? 'Classified', durationMs: 1300 },
-    { title: 'Estimating severity', activeText: 'Estimating how serious it is…', doneText: `${severityName(ai.severity)} severity`, durationMs: 1300 },
-    { title: 'Checking duplicate reports', activeText: 'Comparing with reports nearby…', doneText: dups ? `${dups} similar report${dups > 1 ? 's' : ''} within 200 m` : 'No similar reports nearby', durationMs: 1500 },
-    { title: 'Calculating priority', activeText: 'Calculating the priority score…', doneText: `Priority score ${ai.priorityScore ?? '–'} / 100`, durationMs: 1200 },
-    { title: 'Analysis complete', activeText: 'Preparing your result…', doneText: `Token ${ai.priorityToken}`, durationMs: 600 },
-  ];
+    {
+      title: 'Estimating severity',
+      activeText: 'Estimating how serious it is…',
+      doneText: translate?.('{label} severity', { label: severityName(ai.severity) }) ?? `${severityName(ai.severity)} severity`,
+      durationMs: 1300,
+    },
+    {
+      title: 'Checking duplicate reports',
+      activeText: 'Comparing with reports nearby…',
+      doneText: dups ? `${dups} similar report${dups > 1 ? 's' : ''} within 200 m` : 'No similar reports nearby',
+      durationMs: 1500,
+    },
+    {
+      title: 'Calculating priority',
+      activeText: 'Calculating the priority score…',
+      doneText: translate?.('Priority score {score} / 100', { score: ai.priorityScore ?? '–' }) ?? `Priority score ${ai.priorityScore ?? '–'} / 100`,
+      durationMs: 1200,
+    },
+    {
+      title: 'Analysis complete',
+      activeText: 'Preparing your result…',
+      doneText: translate?.('Token {token}', { token: ai.priorityToken }) ?? `Token ${ai.priorityToken}`,
+      durationMs: 600,
+    },
+  ].map((stage) =>
+    translate ? { ...stage, title: translate(stage.title), activeText: translate(stage.activeText), doneText: translate(stage.doneText) } : stage,
+  );
 }

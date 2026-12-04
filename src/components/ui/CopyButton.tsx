@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
+import { useLanguage } from '../../hooks/useLanguage';
 import { Button, type ButtonSize } from './Button';
 
 interface CopyButtonProps {
@@ -11,7 +12,8 @@ interface CopyButtonProps {
 }
 
 /** Copies `value` and confirms with "Copied" for a moment. If the clipboard is unavailable it does nothing visible. */
-export function CopyButton({ value, label = 'Copy', copiedLabel = 'Copied', size = 'sm' }: CopyButtonProps) {
+export function CopyButton({ value, label, copiedLabel, size = 'sm' }: CopyButtonProps) {
+  const { translate } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -25,8 +27,14 @@ export function CopyButton({ value, label = 'Copy', copiedLabel = 'Copied', size
   }
 
   return (
-    <Button variant="secondary" size={size} icon={copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} onClick={() => void copy()} aria-live="polite">
-      {copied ? copiedLabel : label}
+    <Button
+      variant="secondary"
+      size={size}
+      icon={copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+      onClick={() => void copy()}
+      aria-live="polite"
+    >
+      {copied ? (copiedLabel ?? translate('Copied')) : (label ?? translate('Copy'))}
     </Button>
   );
 }

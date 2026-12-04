@@ -28,7 +28,7 @@ export function TopBar({ widthClass = 'max-w-5xl', leading }: TopBarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-paper/95 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
       <div className={`mx-auto flex h-header items-center justify-between gap-2 px-4 ${widthClass}`}>
         <div className="flex min-w-0 items-center gap-1">
           {leading}
@@ -38,7 +38,13 @@ export function TopBar({ widthClass = 'max-w-5xl', leading }: TopBarProps) {
           <LanguageSwitcher compact />
           {role === 'citizen' && <NotificationBell />}
           {role && <span className="hidden px-1 text-caption font-medium text-ink-soft md:inline">{t(`role.${role}`)}</span>}
-          <Button variant="secondary" size="sm" icon={<ArrowLeftRight size={18} aria-hidden="true" />} onClick={switchRole} className="hidden sm:inline-flex">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<ArrowLeftRight size={18} aria-hidden="true" />}
+            onClick={switchRole}
+            className="hidden sm:inline-flex"
+          >
             {t('common.switchRole')}
           </Button>
           <IconButton icon={ArrowLeftRight} label={t('common.switchRole')} variant="secondary" size="sm" onClick={switchRole} className="sm:hidden" />

@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 import { BellOff, CheckCheck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DemoControls } from '../components/citizen/DemoControls';
@@ -15,6 +16,7 @@ import type { Notification } from '../types';
  * the related report. `?filter=unread` shows unread only.
  */
 export function CitizenNotifications() {
+  const { translate } = useLanguage();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -33,10 +35,10 @@ export function CitizenNotifications() {
 
   return (
     <>
-      <PageHeading title="Notifications" subtitle="Updates about your reports." />
+      <PageHeading title={translate('Notifications')} subtitle={translate('Updates about your reports.')} />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Filter notifications" className="flex gap-2">
+        <nav aria-label={translate('Filter notifications')} className="flex gap-2">
           {tabs.map((tab) => (
             <Link
               key={tab.to}
@@ -48,13 +50,13 @@ export function CitizenNotifications() {
                 tab.selected ? 'border-forest-600 bg-forest-600 text-white' : 'border-line bg-white text-ink-soft hover:bg-surface',
               )}
             >
-              {tab.label}
+              {translate(tab.label)}
             </Link>
           ))}
         </nav>
         {unreadCount > 0 && (
           <Button variant="ghost" size="sm" icon={<CheckCheck size={18} aria-hidden="true" />} onClick={markAllRead}>
-            Mark all as read
+            {translate('Mark all as read')}
           </Button>
         )}
       </div>
@@ -64,15 +66,19 @@ export function CitizenNotifications() {
       </p>
 
       {notifications.length === 0 ? (
-        <EmptyState icon={BellOff} title="No notifications yet" message="When something happens to one of your reports, you will see it here." />
+        <EmptyState
+          icon={BellOff}
+          title={translate('No notifications yet')}
+          message={translate('When something happens to one of your reports, you will see it here.')}
+        />
       ) : shown.length === 0 ? (
         <EmptyState
           icon={CheckCheck}
-          title="You are all caught up"
-          message="You have read every notification."
+          title={translate('You are all caught up')}
+          message={translate('You have read every notification.')}
           action={
             <Button variant="secondary" onClick={() => navigate('/citizen/notifications', { replace: true })}>
-              Show all notifications
+              {translate('Show all notifications')}
             </Button>
           }
         />

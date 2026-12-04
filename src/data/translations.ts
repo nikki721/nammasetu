@@ -4,7 +4,7 @@ import type { Language } from '../types';
  * UI translations. English is the source of truth: its keys define `TranslationKey`,
  * and TypeScript forces every other language to provide the same keys.
  *
- * Scope so far: navigation and common buttons. Add new keys to `en` first.
+ * Stable keys cover navigation and common actions. See interfaceKannada.ts for presentation copy.
  * Kannada strings should be reviewed by a native speaker before any public release.
  */
 const en = {

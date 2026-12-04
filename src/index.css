@@ -5,6 +5,7 @@
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
+    overflow-wrap: anywhere;
     @apply bg-paper font-sans text-body text-ink antialiased;
   }
   :focus-visible {
@@ -21,4 +22,29 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@layer components {
+  .dashboard-panel {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+    @apply min-w-0 rounded-card border border-line bg-white p-4 shadow-card sm:p-5;
+  }
+  .page-enter {
+    animation: page-enter 200ms ease-out;
+  }
+  .dialog-panel[open] {
+    animation: page-enter 200ms ease-out;
+  }
+  .dialog-drawer[open] {
+    animation: drawer-enter 220ms ease-out;
+  }
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes drawer-enter {
+  from { opacity: 0; transform: translateX(-1rem); }
+  to { opacity: 1; transform: translateX(0); }
 }

@@ -34,17 +34,17 @@ export default {
           100: '#D9EBDD',
           200: '#B4D6BC',
           500: '#2E7D4F',
-          600: '#1F6B3F',
-          700: '#17562F',
-          800: '#124425',
+          600: '#245844',
+          700: '#194534',
+          800: '#12382C',
         },
-        paper: '#FAF8F4',
-        surface: '#F1F0EC',
-        line: '#E3E1DA',
+        paper: '#F7F8F4',
+        surface: '#EEF1EB',
+        line: '#DDE4DD',
         ink: { DEFAULT: '#1C2420', soft: '#55605A', faint: '#8A938D' },
         pending: { DEFAULT: '#E8832A', bg: '#FDF0E1', text: '#97480A' },
         critical: { DEFAULT: '#C8382F', bg: '#FBE8E6', text: '#9B2820' },
-        done: { DEFAULT: '#2E7D4F', bg: '#E3F1E7', text: '#17562F' },
+        done: { DEFAULT: '#2E7D4F', bg: '#E3F1E7', text: '#194534' },
       },
       /** scan: the line that sweeps over a photo while a report is being analysed (simulated). */
       keyframes: {
@@ -56,12 +56,12 @@ export default {
       /** control: buttons, inputs, selects · card: cards · dialog: dialogs and drawers */
       borderRadius: {
         control: '10px',
-        card: '12px',
+        card: '16px',
         dialog: '16px',
       },
       /** card: resting surfaces · raised: header, dropdowns · dialog: modal layers */
       boxShadow: {
-        card: '0 1px 2px rgba(28, 36, 32, 0.05)',
+        card: '0 2px 4px rgba(18, 56, 44, 0.045)',
         raised: '0 4px 12px rgba(28, 36, 32, 0.08)',
         dialog: '0 12px 32px rgba(28, 36, 32, 0.18)',
       },

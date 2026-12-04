@@ -30,6 +30,7 @@ import type { IssueStatus, Severity } from '../types';
  */
 
 const swatches: Array<{ name: string; swatch: string; use: string }> = [
+  { name: 'forest-800', swatch: 'bg-forest-800', use: 'Deep brand surface' },
   { name: 'forest-600', swatch: 'bg-forest-600', use: 'Primary' },
   { name: 'forest-50', swatch: 'bg-forest-50', use: 'Primary tint' },
   { name: 'paper', swatch: 'bg-paper border border-line', use: 'Background' },
@@ -68,7 +69,7 @@ function Row({ children }: { children: React.ReactNode }) {
 }
 
 export function DesignSystem() {
-  const { t } = useLanguage();
+  const { t, translate } = useLanguage();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [dangerOpen, setDangerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -94,7 +95,10 @@ export function DesignSystem() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8">
-        <PageHeading title="Design system" subtitle="Shared tokens and components. Switch the language above to see translated navigation and buttons." />
+        <PageHeading
+          title={translate('Design system')}
+          subtitle="Shared tokens and components. Switch the language above to see translated navigation and buttons."
+        />
 
         <Section title="Colour">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -168,7 +172,14 @@ export function DesignSystem() {
 
         <Section title="Form controls">
           <div className="grid gap-4 md:grid-cols-2">
-            <Input label="Your name" placeholder="Ananya Rao" value={name} onChange={(e) => setName(e.target.value)} hint="Shown on your reports." required />
+            <Input
+              label="Your name"
+              placeholder="Ananya Rao"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              hint="Shown on your reports."
+              required
+            />
             <Input label="Phone number" defaultValue="12345" error="Enter a 10-digit phone number." />
             <Select
               label="Category"
@@ -212,7 +223,16 @@ export function DesignSystem() {
             <StatCard label="Resolved" value={13} tone="done" />
           </div>
           <div className="grid gap-3 md:grid-cols-2">
-            <InfoCard icon={Building2} title="Roads & Potholes" description="Road surfaces, potholes and footpaths." action={<Button size="sm" variant="secondary">View department</Button>} />
+            <InfoCard
+              icon={Building2}
+              title="Roads & Potholes"
+              description="Road surfaces, potholes and footpaths."
+              action={
+                <Button size="sm" variant="secondary">
+                  View department
+                </Button>
+              }
+            />
             <InfoCard icon={AlertTriangle} tone="critical" title="Needs attention" description="Two critical issues have no worker assigned." />
           </div>
         </Section>
@@ -222,21 +242,37 @@ export function DesignSystem() {
             <Card className="!p-3">
               <p className="mb-2 px-1 text-caption text-ink-soft">Sidebar (active, link, soon)</p>
               <ul className="flex flex-col gap-1">
-                <li><NavItem variant="sidebar" label={t('nav.dashboard')} icon={Building2} to="/design-system" /></li>
-                <li><NavItem variant="sidebar" label={t('nav.home')} icon={Inbox} to="/" /></li>
-                <li><NavItem variant="sidebar" label={t('nav.analytics')} icon={Bell} soonLabel={t('common.soon')} /></li>
+                <li>
+                  <NavItem variant="sidebar" label={t('nav.dashboard')} icon={Building2} to="/design-system" />
+                </li>
+                <li>
+                  <NavItem variant="sidebar" label={t('nav.home')} icon={Inbox} to="/" />
+                </li>
+                <li>
+                  <NavItem variant="sidebar" label={t('nav.analytics')} icon={Bell} soonLabel={t('common.soon')} />
+                </li>
               </ul>
             </Card>
             <Card className="!p-3">
               <p className="mb-2 px-1 text-caption text-ink-soft">Tab, md and lg (worker)</p>
               <div className="flex h-nav gap-1">
-                <div className="flex-1"><NavItem variant="tab" label={t('nav.home')} icon={Inbox} to="/design-system" /></div>
-                <div className="flex-1"><NavItem variant="tab" label={t('nav.alerts')} icon={Bell} to="/" /></div>
-                <div className="flex-1"><NavItem variant="tab" label={t('nav.report')} icon={Plus} soonLabel={t('common.soon')} /></div>
+                <div className="flex-1">
+                  <NavItem variant="tab" label={t('nav.home')} icon={Inbox} to="/design-system" />
+                </div>
+                <div className="flex-1">
+                  <NavItem variant="tab" label={t('nav.alerts')} icon={Bell} to="/" />
+                </div>
+                <div className="flex-1">
+                  <NavItem variant="tab" label={t('nav.report')} icon={Plus} soonLabel={t('common.soon')} />
+                </div>
               </div>
               <div className="mt-2 flex h-nav-lg gap-1">
-                <div className="flex-1"><NavItem variant="tab" size="lg" label={t('nav.tasks')} icon={Inbox} to="/design-system" /></div>
-                <div className="flex-1"><NavItem variant="tab" size="lg" label={t('nav.completed')} icon={Bell} soonLabel={t('common.soon')} /></div>
+                <div className="flex-1">
+                  <NavItem variant="tab" size="lg" label={t('nav.tasks')} icon={Inbox} to="/design-system" />
+                </div>
+                <div className="flex-1">
+                  <NavItem variant="tab" size="lg" label={t('nav.completed')} icon={Bell} soonLabel={t('common.soon')} />
+                </div>
               </div>
             </Card>
           </div>
@@ -252,13 +288,21 @@ export function DesignSystem() {
             {[...new Map(seedNotifications.filter((n) => n.event).map((n) => [n.event, n])).values()].map((n) => (
               <NotificationItem key={n.id} notification={n} />
             ))}
-            <NotificationItem notification={{ ...seedNotifications[0], id: 'demo', title: 'Tappable item', read: false, createdAt: new Date().toISOString() }} onSelect={() => setConfirmOpen(true)} />
+            <NotificationItem
+              notification={{ ...seedNotifications[0], id: 'demo', title: 'Tappable item', read: false, createdAt: new Date().toISOString() }}
+              onSelect={() => setConfirmOpen(true)}
+            />
           </div>
         </Section>
 
         <Section title="Empty and loading states">
           <div className="grid gap-4 md:grid-cols-2">
-            <EmptyState icon={Inbox} title="No reports yet" message="Problems you report will show up here." action={<Button icon={<Plus size={20} aria-hidden="true" />}>Report a problem</Button>} />
+            <EmptyState
+              icon={Inbox}
+              title="No reports yet"
+              message="Problems you report will show up here."
+              action={<Button icon={<Plus size={20} aria-hidden="true" />}>Report a problem</Button>}
+            />
             <Card>
               <LoadingState />
             </Card>

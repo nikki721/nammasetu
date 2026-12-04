@@ -1,3 +1,4 @@
+import { useLanguage } from '../../../hooks/useLanguage';
 import { Check } from 'lucide-react';
 import { reportCategories } from '../../../data/reportCategories';
 import type { IssueCategory } from '../../../types';
@@ -12,9 +13,10 @@ interface CategoryPickerProps {
 
 /** Big tappable tiles (radio group). Two columns on phones, three from sm. */
 export function CategoryPicker({ value, onChange, error }: CategoryPickerProps) {
+  const { translate } = useLanguage();
   return (
     <fieldset aria-describedby={error ? 'category-error' : undefined}>
-      <legend className="sr-only">Issue category</legend>
+      <legend className="sr-only">{translate('Issue category')}</legend>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {reportCategories.map((cat) => {
           const Icon = categoryIcon[cat];
@@ -30,10 +32,13 @@ export function CategoryPicker({ value, onChange, error }: CategoryPickerProps) 
                 )}
               >
                 <Icon size={28} aria-hidden="true" className={selected ? 'text-forest-600' : 'text-ink-soft'} />
-                <span className="text-body font-semibold leading-snug">{categoryLabel[cat]}</span>
+                <span className="text-body font-semibold leading-snug">{translate(categoryLabel[cat])}</span>
               </span>
               {selected && (
-                <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-forest-600 text-white" aria-hidden="true">
+                <span
+                  className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-forest-600 text-white"
+                  aria-hidden="true"
+                >
                   <Check size={16} />
                 </span>
               )}
@@ -43,7 +48,7 @@ export function CategoryPicker({ value, onChange, error }: CategoryPickerProps) 
       </div>
       {error && (
         <p id="category-error" role="alert" className="mt-3 text-caption font-medium text-critical-text">
-          {error}
+          {translate(error)}
         </p>
       )}
     </fieldset>

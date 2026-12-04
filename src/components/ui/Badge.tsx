@@ -1,3 +1,4 @@
+import { useLanguage } from '../../hooks/useLanguage';
 import { AlertTriangle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { IssueStatus, Severity } from '../../types';
@@ -20,27 +21,30 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
 
 /** Where an issue is in its life cycle. Tone comes from `statusMeta`. */
 export function StatusBadge({ status, className }: { status: IssueStatus; className?: string }) {
+  const { translate } = useLanguage();
   const { label, tone } = statusMeta[status];
   return (
     <Badge tone={tone} className={className}>
-      {label}
+      {translate(label)}
     </Badge>
   );
 }
 
 /** How urgent an issue is: P1 Critical to P4 Low. Critical also shows an icon so it is not colour-only. */
 export function PriorityBadge({ priority, className }: { priority: Severity; className?: string }) {
+  const { translate } = useLanguage();
   const { code, label, tone } = priorityMeta[priority];
   return (
     <Badge tone={tone} className={className}>
       {priority === 'critical' && <AlertTriangle size={14} aria-hidden="true" />}
-      {code} {label}
+      {code} {translate(label)}
     </Badge>
   );
 }
 
 /** Kept for compatibility. Prefer `PriorityBadge` in new UI. */
 export function SeverityBadge({ severity }: { severity: Severity }) {
+  const { translate } = useLanguage();
   const { label, tone } = severityMeta[severity];
-  return <Badge tone={tone}>{label} severity</Badge>;
+  return <Badge tone={tone}>{translate('{label} severity', { label: translate(label) })}</Badge>;
 }
