@@ -49,6 +49,8 @@ npm run preview    # serve the production build
 npm run typecheck  # TypeScript only
 ```
 
+JUnit regression suite: run `npm run test:junit` after installing dependencies and Chromium. JUnit Jupiter runs the named and parameterized cases. Playwright checks the React app in Chromium, and tsx exercises the TypeScript domain rules directly. Setup and output paths are documented in `tests/junit/README.md`.
+
 Style guide: run the app and open **`/design-system`** (linked from the footer of the landing page).
 
 User flow: `/` (landing) → Get Started → `/get-started` (pick a role) → dashboard → Switch role → `/`.
