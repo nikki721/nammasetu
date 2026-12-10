@@ -37,7 +37,7 @@ Infrastructure types to support over time: roads/potholes, footpaths, drainage, 
 | Persistence | `localStorage` only, through `services/` |
 | i18n | Home-grown, typed (`data/translations.ts` + `hooks/useLanguage.tsx`). No library |
 
-**Explicitly out of scope:** backend, database server, auth server, cloud infrastructure, real authentication.
+**Photo API:** Node.js proxies photo classification to Gemini. Other server infrastructure remains out of scope, including a database server, auth server, cloud infrastructure, real authentication.
 
 ## 3. How to run
 
@@ -54,6 +54,18 @@ JUnit regression suite: run `npm run test:junit` after installing dependencies a
 Style guide: run the app and open **`/design-system`** (linked from the footer of the landing page).
 
 User flow: `/` (landing) → Get Started → `/get-started` (pick a role) → dashboard → Switch role → `/`.
+
+### Connect the photo classifier
+
+Use Node 24 and a free-tier project in [Google AI Studio](https://aistudio.google.com/apikey). Copy `.env.example` to `.env.local`, set `GEMINI_API_KEY` there and restart `npm run dev`. Vite mounts the same server handler in development and preview. The key stays on the server.
+
+Submit a citizen report and choose **Analyze photo** on the AI photo workflow page. You can return through **My Reports → Open report → View photo workflow**. Only the prepared photo is posted to `/api/classify`. The server sends it to `gemini-3.1-flash-lite` and validates the category and observation. Check current [free-tier terms and quotas](https://ai.google.dev/gemini-api/docs/pricing).
+
+The model can return an issue category, an unclear photo, or no visible issue. For a detected issue, local rules find unresolved reports of that type within 200 m and calculate a priority, token and department suggestion. Ambiguous and unrelated images are saved for officer review without automatic triage. Results persist on the report for repeat visits. The original category remains the citizen's selection. Historical and sample records keep their original labels.
+
+Run `npm run test:ai` for classifier and orchestration tests and `npm run test:junit` for the existing browser and domain suite. Automated tests use fixture model responses. To smoke-test Google itself, run the app with a configured key and submit a known photo, for example `public/demo/pothole.webp`.
+
+For hosting, serve `dist/` with SPA fallback and reverse-proxy the exact `/api/classify` path to `npm run start:api` (defaults to 127.0.0.1:3001, configurable via HOST and PORT). Use a server-side environment secret. A static frontend alone cannot serve the classification endpoint. For an internet-facing deployment, enforce access and quota limits at the proxy; the current role selector is a demo identity.
 
 ## 4. Folder structure
 
@@ -80,7 +92,7 @@ nammasetu/
     ├── services/
     │   ├── storage.ts        # safe localStorage wrapper (key prefix "nammasetu:")
     │   ├── dataService.ts    # central data access: collections, session, reset
-    │   ├── analysisService.ts # SIMULATED issue analysis: analyzeIssue() (pure), runAnalysis() (saves on issue.ai), buildStages()
+    │   ├── analysisService.ts # local priority, duplicate and department rules
     │   ├── photoStore.ts     # IndexedDB store for report photos (put/get/remove/clear, requestPersistence)
     │   ├── photoMigration.ts # one-off: moves legacy data-URL photos from localStorage into IndexedDB (run from main.tsx)
     │   ├── notificationService.ts # citizen notifications: start() listens to dataService.onChange, publish(event), mark read
@@ -370,7 +382,7 @@ All data access goes through `dataService`; pages never touch `localStorage` dir
 - Other: new `ui/ProgressBar` (added to `/design-system`); `reportService.validateStep` photo message is friendlier; `ReportDraft.photo` is now `ReportPhoto | null`.
 - Tested: build and type-check pass. In Node with `fake-indexeddb`: photo saved to IndexedDB with only `photoId` on the issue (issue JSON stays ~6 KB), data-URL fallback path, legacy migration, and all file-type/size/empty-file messages. **Not tested in a real browser** (none available): camera capture, drag and drop, image decoding/scaling, the progress animation and the layout at 390px need a manual check on a real phone, ideally an iPhone (HEIC) and an Android device.
 
-**Session 7: simulated AI issue analysis (done)**
+**Historical session 7: simulated analysis (superseded by the live photo workflow in section 3)**
 - **Honesty rule:** there is **no AI model, no image processing and no network call**. Everything is a deterministic function of the report and the stored issues (`services/analysisService.ts`). Every analysis is marked `simulated: true` and the UI says so ("simulated analysis for the NammaSetu prototype, no AI model is connected").
 - **Flow:** form submit saves the issue (status `reported`, no `ai`), then navigates to `/citizen/my-reports/:id/analysis` with `state: { fresh: true }`. `runAnalysis(id)` computes the analysis and **saves it on the issue record (`issue.ai`) as soon as the page opens**, so leaving mid-animation loses nothing. The page then replays it as seven stages (about 8 s, with a "Skip animation" button): Image received, Detecting the issue, Classifying the damage, Estimating severity, Checking duplicate reports, Calculating priority, Analysis complete. Each stage shows a spinner and pulse bar while running and a one-line result when done; a scan line sweeps over the photo; a polite live region announces each stage. When finished, focus moves to the heading and the `fresh` state is cleared, so a reload shows the result at once.
 - **Result card** (`AnalysisResultCard`, also used on the detail page): detected category (plus damage type, and a note if it differs from the citizen's choice, which is never overwritten), severity badge, confidence % with bar and label, priority score /100 with bar and P1 to P4 badge, duplicate check result, suggested department, **issue token** with Copy, summary, disclaimer. Buttons: **Open my report**, Report another issue, Back to Home.

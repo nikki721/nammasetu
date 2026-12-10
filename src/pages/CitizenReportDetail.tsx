@@ -147,13 +147,17 @@ export function CitizenReportDetail() {
 
         <section>
           <SectionHeading title={translate('AI analysis')} />
-          {issue.ai ? (
-            <AnalysisResultCard issue={issue} />
+          {issue.ai || issue.photoClassification ? (
+            <>
+              <AnalysisResultCard issue={issue} />
+              {!issue.ai && <p>{translate('Photo needs officer review.')}</p>}
+              <ButtonLink to={`/citizen/my-reports/${issue.id}/analysis`} variant="secondary">{translate('View photo workflow')}</ButtonLink>
+            </>
           ) : (
             <EmptyState
               icon={Sparkles}
               title={translate('No analysis yet')}
-              message={translate('This report has not been analysed. Run the simulated analysis to see its severity and priority.')}
+              message={translate('Open the photo workflow to classify this report.')}
               action={
                 <ButtonLink to={`/citizen/my-reports/${issue.id}/analysis`} state={{ fresh: true }}>
                   {translate('Run analysis')}
