@@ -48,9 +48,9 @@ export function buildTimeline(issue: CivicIssue, assignment?: WorkAssignment, wo
     {
       key: 'analysis',
       title: 'AI analysis',
-      description: issue.ai ? 'Severity and priority were estimated (simulated analysis).' : 'Not analysed yet.',
-      state: issue.ai ? 'done' : 'upcoming',
-      at: issue.ai?.analyzedAt,
+      description: issue.photoClassification ? (issue.ai ? 'Photo classified and triage saved.' : 'Photo needs officer review.') : issue.ai ? 'Severity and priority were estimated (simulated analysis).' : 'Not analysed yet.',
+      state: issue.ai || issue.photoClassification ? 'done' : 'upcoming',
+      at: issue.photoClassification?.analyzedAt ?? issue.ai?.analyzedAt,
     },
     { key: 'under_review', title: 'Under review', description: 'An officer checks the report.', state: stateOf('under_review'), at: dateOf('under_review'), note: noteOf('under_review') },
     { key: 'assigned', title: 'Assigned', description: assignee, state: stateOf('assigned'), at: dateOf('assigned', assignment?.assignedAt), note: noteOf('assigned') },

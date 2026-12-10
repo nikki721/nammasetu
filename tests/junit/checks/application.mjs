@@ -90,7 +90,23 @@ const citizenPaths = [
       await page.getByRole('button', { name: 'Next', exact: true }).click();
       await page.getByRole('button', { name: 'Submit report', exact: true }).click();
       await page.waitForURL(/\/analysis$/);
-      await page.getByRole('button', { name: 'Skip animation' }).click();
+      let calls = 0;
+      await page.route('**/api/classify', async (route) => {
+        calls++;
+        assert.equal(route.request().method(), 'POST');
+        assert.equal(route.request().headers()['content-type'], 'image/jpeg');
+        assert(route.request().postDataBuffer().length > 100);
+        if (calls === 1) return route.fulfill({ status: 429, json: { error: 'Gemini quota reached. Try again later.' } });
+        await route.fulfill({ json: { category: 'garbage', observation: 'Waste on the kerb.', model: 'fixture-model' } });
+      });
+      await page.getByRole('button', { name: 'Analyze photo' }).click();
+      await page.getByRole('alert').getByText('Gemini quota reached. Try again later.').waitFor();
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await page.getByRole('heading', { name: 'Analysis result' }).waitFor();
+      await page.getByText('Waste on the kerb.', { exact: true }).first().waitFor();
+      await page.reload();
+      await page.getByText(/fixture-model/).waitFor();
+      assert.equal(calls, 2);
       await page.getByRole('link', { name: 'Open my report' }).click();
       await page.getByRole('heading', { name: 'Pothole near Test corner' }).waitFor();
       await page.getByRole('heading', { name: 'Progress' }).waitFor();

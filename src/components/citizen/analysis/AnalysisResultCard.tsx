@@ -99,9 +99,9 @@ export function AnalysisResultCard({ issue }: { issue: CivicIssue }) {
       </dl>
       <p className="flex items-start gap-2 rounded-control bg-surface p-3 text-caption text-ink-soft">
         <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {ai.simulated || ai.analyzedAt
-          ? translate('This is a simulated analysis for the NammaSetu prototype. No AI model is connected: the results come from fixed rules.')
-          : translate('Sample analysis shown for the NammaSetu prototype. No AI model is connected.')}
+        {issue.photoClassification
+          ? translate('Gemini classified the photo. NammaSetu calculated priority and suggested a department.')
+          : translate('Sample or rule-based analysis from the prototype.')}
       </p>
     </Card>
   );

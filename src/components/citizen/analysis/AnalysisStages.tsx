@@ -1,14 +1,13 @@
 import { Check } from 'lucide-react';
-import type { AnalysisStage } from '../../../services/analysisService';
 import { cn } from '../../../utils';
 import { Spinner } from '../../ui/Spinner';
 
 /** Vertical list of the analysis stages. `completed` is how many stages are finished; the next one shows as running. */
-export function AnalysisStages({ stages, completed }: { stages: AnalysisStage[]; completed: number }) {
+export function AnalysisStages({ stages, completed, running }: { stages: Array<{ title: string; activeText: string; doneText: string }>; completed: number; running: boolean }) {
   return (
     <ol className="flex flex-col">
       {stages.map((stage, i) => {
-        const state = i < completed ? 'done' : i === completed ? 'active' : 'pending';
+        const state = i < completed ? 'done' : i === completed && running ? 'active' : 'pending';
         return (
           <li key={stage.title} className="relative flex gap-3 pb-4 last:pb-0" aria-current={state === 'active' ? 'step' : undefined}>
             {i < stages.length - 1 && <span aria-hidden="true" className={cn('absolute left-[13px] top-7 h-[calc(100%-1.75rem)] w-0.5', state === 'done' ? 'bg-forest-600' : 'bg-line')} />}

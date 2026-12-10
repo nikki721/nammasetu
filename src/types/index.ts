@@ -78,17 +78,19 @@ export interface IssueLocation {
   source?: 'gps' | 'manual';
 }
 
-/** Output of the (future) AI analysis step. Seeded as static data for now. */
+export interface PhotoClassification {
+  category: IssueCategory | 'unclear' | 'no_issue';
+  observation: string;
+  model: string;
+  analyzedAt: string;
+}
+
+/** Triage result. Older reports may have a seeded or simulated result. */
 export interface AIAnalysis {
   severity: Severity;
   priorityToken: string;
   recommendedDepartmentId: string;
   summary: string;
-  /**
-   * Fields below are written by the simulated analysis (services/analysisService.ts) for citizen reports.
-   * Seed issues do not have them, so screens must treat them as optional.
-   */
-  /** Always true: results come from fixed rules, no AI model is connected. */
   simulated?: true;
   analyzedAt?: string; // ISO date
   detectedCategory?: IssueCategory;
@@ -123,6 +125,7 @@ export interface CivicIssue {
   /** Direct image URL or data URL. Only used when IndexedDB was unavailable at submit time, or by older reports not yet migrated. */
   photoUrl?: string;
   ai?: AIAnalysis;
+  photoClassification?: PhotoClassification;
   departmentId?: string; // Confirmed by admin
   /**
    * Optional log of status changes. Whoever changes `status` should also append an event here. The citizen

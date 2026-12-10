@@ -34,6 +34,7 @@ export function IssueCard({ issue, showAI = false }: { issue: CivicIssue; showAI
           {translate('Report ID:')} {issue.id}
         </span>
       </div>
+      {showAI && issue.photoClassification && !issue.ai && <p>{translate('Photo needs officer review.')} {issue.photoClassification.observation}</p>}
       {showAI && issue.ai && (
         <div className="rounded-lg bg-surface p-3 text-caption">
           <p className="font-medium">

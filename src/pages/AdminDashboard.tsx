@@ -49,7 +49,7 @@ export function AdminDashboard() {
         <div>
           <h2 className="text-body-lg font-semibold">{translate('AI report assessment')}</h2>
           <p className="mt-1 text-caption text-ink-soft">
-            {translate('Recommendations are simulated. Expand a report to see its suggested department and token.')}
+            {translate('Expand a report to see its suggested department and token.')}
           </p>
         </div>
         <dl className="flex flex-wrap gap-x-5 gap-y-2 text-caption text-forest-800">
