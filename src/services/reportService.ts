@@ -37,7 +37,7 @@ export function validateStep(step: number, d: ReportDraft): ReportErrors {
     else if (landmark.length < LIMITS.landmarkMin) e.landmark = 'Landmark is too short.';
     else if (landmark.length > LIMITS.landmarkMax) e.landmark = `Landmark must be ${LIMITS.landmarkMax} characters or fewer.`;
   }
-  if (step === 4 && d.description.trim().length > LIMITS.descriptionMax) {
+  if (step === 4 && d.description.trim().length > LIMITS.descriptionMax  ) {
     e.description = `Please keep this under ${LIMITS.descriptionMax} characters.`;
   }
   return e;

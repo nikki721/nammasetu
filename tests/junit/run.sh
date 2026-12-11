@@ -8,11 +8,11 @@ mkdir -p "$build/tools" "$build/classes" "$build/reports"
 fetch_jar() {
   local repository_path=$1 expected_sha=$2 path temporary
   path="$build/tools/${repository_path##*/}"
-  if ! printf '%s  %s\n' "$expected_sha" "$path" | sha256sum --status -c; then
+  if ! printf '%s  %s\n' "$expected_sha" "$path" | shasum -a 256 -c >/dev/null 2>&1; then
     temporary=$(mktemp "$build/tools/.download.XXXXXX")
     if ! curl --fail --silent --show-error --location --retry 2 \
       "https://repo.maven.apache.org/maven2/$repository_path" -o "$temporary" ||
-      ! printf '%s  %s\n' "$expected_sha" "$temporary" | sha256sum -c >&2; then
+      ! printf '%s  %s\n' "$expected_sha" "$temporary" | shasum -a 256 -c >&2; then
       rm -f -- "$temporary"
       return 1
     fi
