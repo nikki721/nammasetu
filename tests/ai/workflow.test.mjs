@@ -55,3 +55,11 @@ test('a service failure leaves the original report available for retry', async (
   assert.deepEqual(dataService.issues.getById(report.id), report);
   await run('garbage');
 });
+
+test('identifies a missing API route when the host serves the app HTML', async () => {
+  globalThis.fetch = async () => new Response('<!doctype html>', {
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+  await assert.rejects(classifyReport(report, () => {}), /app server is serving \/api\/classify/);
+  assert.deepEqual(dataService.issues.getById(report.id), report);
+});

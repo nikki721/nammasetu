@@ -16,7 +16,11 @@ export async function classifyReport(issue: CivicIssue, onStep: (completed: numb
     onStep(1);
     const response = await fetch('/api/classify', { method: 'POST', body: photo, signal: AbortSignal.timeout(40000) });
     const result = await response.json().catch(() => null);
-    if (!response.ok || !result) throw new Error(result?.error || 'Photo classification is unavailable. Try again.');
+    if (!response.ok && typeof result?.error === 'string') throw new Error(result.error);
+    if (response.status === 404 || response.status === 405 || response.headers.get('content-type')?.includes('text/html')) {
+      throw new Error('The photo analysis endpoint is unavailable. Check that the app server is serving /api/classify.');
+    }
+    if (!response.ok || !result) throw new Error('Photo classification is unavailable. Try again.');
     const { category, observation, model } = result;
     if (typeof category !== 'string' || !(Object.hasOwn(categoryLabel, category) || category === 'no_issue' || category === 'unclear')
       || typeof observation !== 'string' || !observation.trim() || typeof model !== 'string' || !model)

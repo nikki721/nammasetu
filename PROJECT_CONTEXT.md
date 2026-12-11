@@ -63,7 +63,7 @@ Submit a citizen report and choose **Analyze photo** on the AI photo workflow pa
 
 The model can return an issue category, an unclear photo, or no visible issue. For a detected issue, local rules find unresolved reports of that type within 200 m and calculate a priority, token and department suggestion. Ambiguous and unrelated images are saved for officer review without automatic triage. Results persist on the report for repeat visits. The original category remains the citizen's selection. Historical and sample records keep their original labels.
 
-Run `npm run test:ai` for classifier and orchestration tests and `npm run test:junit` for the existing browser and domain suite. Automated tests use fixture model responses. To smoke-test Google itself, run the app with a configured key and submit a known photo, for example `public/demo/pothole.webp`.
+Run `npm run test:ai` for classifier and orchestration tests and `npm run test:junit` for the existing browser and domain suite. Automated tests use fixture model responses. With a configured key, run `npm run check:photo-api` to send the bundled pothole photo to Gemini through the same classifier used by the app.
 
 For hosting, serve `dist/` with SPA fallback and reverse-proxy the exact `/api/classify` path to `npm run start:api` (defaults to 127.0.0.1:3001, configurable via HOST and PORT). Use a server-side environment secret. A static frontend alone cannot serve the classification endpoint. For an internet-facing deployment, enforce access and quota limits at the proxy; the current role selector is a demo identity.
 

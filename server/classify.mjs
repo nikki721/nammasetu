@@ -14,12 +14,13 @@ class RequestError extends Error {
 }
 
 async function readPhoto(req) {
-  const mimeType = req.headers['content-type'];
+  const mimeType = req.headers['content-type']?.split(';', 1)[0].trim().toLowerCase();
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType))
     throw new RequestError(415, 'Choose a JPEG, PNG or WebP photo.');
   const parts = [];
   let length = 0;
-  for await (const chunk of req) {
+  // Keep the socket open so the client can receive the 413 response.
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
     if (length > MAX_BYTES) throw new RequestError(413, 'The prepared photo exceeds 3 MB.');
     parts.push(chunk);
@@ -52,6 +53,7 @@ async function requestWithRetry(fetchImpl, url, options) {
 }
 
 export function createClassifier({ apiKey, fetchImpl = fetch }) {
+  const key = apiKey?.trim();
   return async function classify(req, res) {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'no-store');
@@ -60,13 +62,13 @@ export function createClassifier({ apiKey, fetchImpl = fetch }) {
         res.setHeader('Allow', 'POST');
         throw new RequestError(405, 'Use POST to submit a photo.');
       }
-      if (!apiKey) throw new RequestError(503, 'Photo classification needs a server API key.');
+      if (!key) throw new RequestError(503, 'Set GEMINI_API_KEY in .env.local and restart the app server to enable photo analysis.');
       const inlineData = await readPhoto(req);
       const upstream = await requestWithRetry(fetchImpl,
         `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           signal: AbortSignal.timeout(30000),
           body: JSON.stringify({
             contents: [{ parts: [
@@ -91,19 +93,20 @@ export function createClassifier({ apiKey, fetchImpl = fetch }) {
         const reasons = payload?.error?.details ?? [];
         const invalidKey = Array.isArray(reasons) && reasons.some(detail => detail?.reason === 'API_KEY_INVALID');
         let guidance = 'Google could not complete this request. Try again later.';
-        if (invalidKey || upstream.status === 401) guidance = 'Google rejected the API key. Check GEMINI_API_KEY in .env.local and restart Vite.';
+        if (invalidKey || upstream.status === 401) guidance = 'Google rejected the API key. Check GEMINI_API_KEY and restart the app server.';
         else if (upstream.status === 403) guidance = 'Google denied access. Check the key restrictions and Gemini API access for its project.';
         else if (upstream.status === 404) guidance = 'Google could not find the configured model: ' + MODEL + '.';
         else if (upstream.status === 400) guidance = 'Google rejected the classification request. Check the server terminal for the provider message.';
         // Keep provider details server-side and redact credentials before logging.
-        const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[redacted]').replace(/[\r\n]/g, ' ').slice(0, 500);
+        const detail = String(payload?.error?.message ?? '').replaceAll(key, '[redacted]').replace(/[\r\n]/g, ' ').slice(0, 500);
         console.warn('Gemini HTTP', upstream.status, detail);
         throw new RequestError(502, `Gemini HTTP ${upstream.status}. ${guidance}`);
       }
       const candidate = (await upstream.json()).candidates?.[0];
       if (candidate?.finishReason !== 'STOP') throw new RequestError(502, 'Gemini returned no complete classification.');
+      if (!Array.isArray(candidate.content?.parts)) throw new RequestError(502, 'Gemini returned no classification text.');
       const output = JSON.parse(candidate.content.parts.filter(p => !p.thought).map(p => p.text ?? '').join(''));
-      if (!categories.includes(output.category) || typeof output.observation !== 'string' ||
+      if (!categories.includes(output?.category) || typeof output.observation !== 'string' ||
           !output.observation.trim() || output.observation.length > 1000)
         throw new RequestError(502, 'Gemini returned an invalid classification.');
       res.end(JSON.stringify({ category: output.category, observation: output.observation.trim(), model: MODEL }));

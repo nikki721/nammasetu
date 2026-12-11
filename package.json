@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:junit": "bash tests/junit/run.sh",
     "start:api": "node --env-file-if-exists=.env.local server/index.mjs",
+    "check:photo-api": "node --env-file-if-exists=.env.local scripts/check-live-photo.mjs",
     "test:ai": "node --import tsx --test tests/ai/*.test.mjs"
   },
   "dependencies": {

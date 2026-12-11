@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 import { createClassifier } from '../../server/classify.mjs';
@@ -67,6 +68,19 @@ test('recovers when Gemini becomes available after a 503', async () => {
   const res = await request(() => ++calls === 1 ? new Response(null, { status: 503 }) : upstream());
   assert.equal(calls, 2);
   assert.equal(res.statusCode, 200);
+});
+
+test('sends a 413 over HTTP when the upload exceeds the size limit', async (t) => {
+  const server = createServer(createClassifier({ apiKey: 'test-only', fetchImpl: () => assert.fail('contacted Gemini') }));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/classify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/webp' },
+    body: Buffer.alloc(3 * 1024 * 1024 + 1),
+  });
+  assert.equal(response.status, 413);
+  assert.match((await response.json()).error, /exceeds 3 MB/);
 });
 test('respects a long Retry-After without resending the photo', async () => {
   let calls = 0;
