@@ -35,7 +35,7 @@ for (const category of ['garbage', 'unclear', 'no_issue']) {
 }
 for (const [name, fn, status] of [
   ['quota', () => new Response(null, { status: 429 }), 429],
-  ['provider outage', () => new Response(null, { status: 503 }), 502],
+  ['provider outage', () => new Response(null, { status: 503 }), 503],
   ['timeout', () => { throw new DOMException('timeout', 'TimeoutError'); }, 504],
   ['unknown category', () => upstream('unknown'), 502],
   ['blocked candidate', () => Response.json({ candidates: [{ finishReason: 'SAFETY' }] }), 502],
@@ -61,3 +61,19 @@ for (const [name, options, status] of [
     assert.equal(res.statusCode, status);
   });
 }
+
+test('recovers when Gemini becomes available after a 503', async () => {
+  let calls = 0;
+  const res = await request(() => ++calls === 1 ? new Response(null, { status: 503 }) : upstream());
+  assert.equal(calls, 2);
+  assert.equal(res.statusCode, 200);
+});
+test('respects a long Retry-After without resending the photo', async () => {
+  let calls = 0;
+  const res = await request(() => {
+    calls++;
+    return new Response(null, { status: 503, headers: { 'Retry-After': '60' } });
+  });
+  assert.equal(calls, 1);
+  assert.equal(res.statusCode, 503);
+});

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { Buffer } from 'node:buffer';
 
 const MODEL = 'gemini-3.1-flash-lite';
@@ -33,6 +34,23 @@ async function readPhoto(req) {
   return { mimeType, data: bytes.toString('base64') };
 }
 
+async function requestWithRetry(fetchImpl, url, options) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetchImpl(url, options);
+    if (response.status !== 503 || attempt === 2) return response;
+    const hint = response.headers.get('retry-after');
+    const suggested = hint === null ? 0 : /^\d+$/.test(hint) ? Number(hint) * 1000 : Date.parse(hint) - Date.now();
+    const wait = Math.max(750 * 2 ** attempt + Math.random() * 250, suggested || 0);
+    if (wait > 5000) return response;
+    await response.body?.cancel();
+    try {
+      await delay(wait, undefined, { signal: options.signal });
+    } catch (error) {
+      throw options.signal.reason ?? error;
+    }
+  }
+}
+
 export function createClassifier({ apiKey, fetchImpl = fetch }) {
   return async function classify(req, res) {
     res.setHeader('Content-Type', 'application/json');
@@ -44,7 +62,7 @@ export function createClassifier({ apiKey, fetchImpl = fetch }) {
       }
       if (!apiKey) throw new RequestError(503, 'Photo classification needs a server API key.');
       const inlineData = await readPhoto(req);
-      const upstream = await fetchImpl(
+      const upstream = await requestWithRetry(fetchImpl,
         `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
         {
           method: 'POST',
@@ -66,8 +84,22 @@ export function createClassifier({ apiKey, fetchImpl = fetch }) {
           }),
         },
       );
+      if (upstream.status === 503) throw new RequestError(503, 'Gemini is temporarily unavailable. Your report is saved. Try again in a few minutes.');
       if (upstream.status === 429) throw new RequestError(429, 'Gemini quota reached. Try again later.');
-      if (!upstream.ok) throw new RequestError(502, 'Gemini could not process the photo.');
+      if (!upstream.ok) {
+        const payload = await upstream.json().catch(() => null);
+        const reasons = payload?.error?.details ?? [];
+        const invalidKey = Array.isArray(reasons) && reasons.some(detail => detail?.reason === 'API_KEY_INVALID');
+        let guidance = 'Google could not complete this request. Try again later.';
+        if (invalidKey || upstream.status === 401) guidance = 'Google rejected the API key. Check GEMINI_API_KEY in .env.local and restart Vite.';
+        else if (upstream.status === 403) guidance = 'Google denied access. Check the key restrictions and Gemini API access for its project.';
+        else if (upstream.status === 404) guidance = 'Google could not find the configured model: ' + MODEL + '.';
+        else if (upstream.status === 400) guidance = 'Google rejected the classification request. Check the server terminal for the provider message.';
+        // Keep provider details server-side and redact credentials before logging.
+        const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[redacted]').replace(/[\r\n]/g, ' ').slice(0, 500);
+        console.warn('Gemini HTTP', upstream.status, detail);
+        throw new RequestError(502, `Gemini HTTP ${upstream.status}. ${guidance}`);
+      }
       const candidate = (await upstream.json()).candidates?.[0];
       if (candidate?.finishReason !== 'STOP') throw new RequestError(502, 'Gemini returned no complete classification.');
       const output = JSON.parse(candidate.content.parts.filter(p => !p.thought).map(p => p.text ?? '').join(''));
