@@ -66,6 +66,10 @@ export function buildTimeline(issue: CivicIssue, assignment?: WorkAssignment, wo
     { key: 'resolved', title: 'Resolved', description: 'The problem is fixed and the report is closed.', state: stateOf('resolved'), at: dateOf('resolved'), note: noteOf('resolved') },
   ];
 
+  if (issue.status === 'resolved' && (issue.completionPhotoId || issue.completionPhotoUrl) && !eventFor(issue, 'awaiting_verification')) {
+    steps.splice(steps.findIndex((step) => step.key === 'awaiting_verification'), 1);
+  }
+
   // Steps that have not happened yet never show a date.
   return steps.map((s) => (s.state === 'upcoming' ? { ...s, at: undefined, note: undefined } : s));
 }

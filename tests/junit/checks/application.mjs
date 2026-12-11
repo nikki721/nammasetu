@@ -56,6 +56,7 @@ const citizenPaths = [
           await page.waitForURL(base + '/worker');
           await page.locator('main h1').waitFor();
           await go('/worker');
+          await go('/worker/completed');
           await go('/get-started');
           await page.getByRole('button', { name: language === 'en' ? 'Continue as Admin' : 'ನಿರ್ವಾಹಕರಾಗಿ ಮುಂದುವರಿಸಿ' }).click();
           await page.waitForURL(base + '/admin');
@@ -68,6 +69,8 @@ const citizenPaths = [
     } else if (scenario === 'workflow') {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
       page.setDefaultTimeout(7000);
+      await page.context().grantPermissions(['geolocation']);
+      await page.context().setGeolocation({ latitude: 12.82781, longitude: 77.67864, accuracy: 12 });
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto(base + '/get-started');
@@ -83,13 +86,16 @@ const citizenPaths = [
       await page.locator('input[type=file]').last().setInputFiles('public/images/bengaluru-street.webp');
       await page.getByText('Your photo has been added.').waitFor();
       await page.getByRole('button', { name: 'Next', exact: true }).click();
-      await page.getByLabel('Locality').fill('Indiranagar');
+      await page.getByRole('button', { name: 'Use my current location' }).click();
+      await page.getByRole('status').getByText(/12\.82781, 77\.67864/).waitFor();
+      assert.equal(await page.getByLabel('Locality (optional)').inputValue(), '');
       await page.getByLabel('Landmark').fill('Test corner');
       await page.getByRole('button', { name: 'Next', exact: true }).click();
       await page.getByLabel('Description (optional)').fill('Pothole near a bus stop.');
       await page.getByRole('button', { name: 'Next', exact: true }).click();
       await page.getByRole('button', { name: 'Submit report', exact: true }).click();
       await page.waitForURL(/\/analysis$/);
+      const reportPath = new URL(page.url()).pathname.replace(/\/analysis$/, '');
       let calls = 0;
       await page.route('**/api/classify', async (route) => {
         calls++;
@@ -130,9 +136,64 @@ const citizenPaths = [
       await page.getByRole('button', { name: 'Open menu' }).click();
       await page.getByRole('link', { name: 'Workers', exact: true }).click();
       assert(page.url().endsWith('#workers'));
+      await page.getByLabel('Status', { exact: true }).selectOption('');
+      await page.locator('#issue-register summary').click();
+      await page.locator('#issue-register').getByRole('combobox', { name: /^Worker/ }).selectOption('w-2');
+      await page.getByLabel('Work instructions (optional)').fill('Fill and compact the pothole.');
+      await page.getByRole('button', { name: 'Assign worker' }).click();
+      await page.locator('#assignments').getByText('Pothole near Test corner', { exact: true }).waitFor();
+
+      await page.getByRole('button', { name: 'Switch role' }).click();
+      await page.getByRole('link', { name: 'Get Started', exact: true }).first().click();
+      await page.getByLabel('Worker identity').selectOption('u-worker-2');
+      await page.getByRole('button', { name: 'Continue as Worker' }).click();
+      const task = page.locator('main .rounded-card').filter({ has: page.getByRole('heading', { name: 'Pothole near Test corner' }) })
+        .filter({ has: page.getByText('Fill and compact the pothole.', { exact: true }) }).last();
+      await task.getByRole('link', { name: 'View device location on map' }).waitFor();
+      assert.match(await task.getByRole('link', { name: 'View device location on map' }).getAttribute('href'), /mlat=12\.82781&mlon=77\.67864/);
+      await task.getByRole('button', { name: 'Start work' }).click();
+      let checks = 0;
+      await page.route('**/api/verify-completion', async (route) => {
+        const { category, original, completion } = route.request().postDataJSON();
+        assert.equal(category, 'pothole');
+        assert.match(original, /^data:image\/jpeg;base64,/);
+        assert.match(completion, /^data:image\/jpeg;base64,/);
+        assert.notEqual(original, completion);
+        checks++;
+        if (checks === 1) return route.fulfill({ status: 503, json: { error: 'Try again later.' } });
+        if (checks === 2) {
+          return route.fulfill({ json: { verdict: 'unclear', observation: 'The repair is outside the frame.', model: 'fixture-model' } });
+        }
+        await route.fulfill({ json: { verdict: 'completed', observation: 'The pothole has been filled.', model: 'fixture-model' } });
+      });
+      const finish = task.getByRole('button', { name: 'Submit for AI verification' });
+      await finish.waitFor();
+      assert(await finish.isDisabled());
+      await task.getByLabel('Completion photo', { exact: false }).setInputFiles('public/demo/completed.webp');
+      await task.getByRole('img', { name: 'Completion photo preview' }).waitFor();
+      await finish.click();
+      await task.getByRole('alert').getByText('AI verification is unavailable.', { exact: false }).waitFor();
+      await finish.click();
+      await task.getByRole('alert').getByText('The repair is outside the frame.').waitFor();
+      await finish.click();
+      await task.waitFor({ state: 'hidden' });
+      await page.getByRole('link', { name: 'Done', exact: true }).click();
+      await page.getByRole('heading', { name: 'Pothole near Test corner' }).waitFor();
+      await page.getByRole('img', { name: 'Photo of the completed repair' }).evaluate((img) => img.decode());
+
+      await page.getByRole('button', { name: 'Switch role' }).click();
+      await page.getByRole('link', { name: 'Get Started', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Continue as Citizen' }).click();
+      await page.getByRole('link', { name: /Notifications, [1-9]/ }).click();
+      await page.getByText('Issue resolved', { exact: true }).first().waitFor();
+      await page.getByText('Your pothole report has been resolved. Thank you for helping.', { exact: true }).click();
+      await page.waitForURL(base + reportPath);
+      await page.getByRole('img', { name: 'Photo of the completed repair' }).evaluate((img) => img.decode());
+      await page.getByText('The pothole has been filled.', { exact: true }).waitFor();
+      assert.equal(checks, 3);
       assert.deepEqual(errors, []);
       console.log(
-        'Passed report validation in both languages, photo upload, submission, analysis, timeline, notifications, admin search/filter/details and mobile drawer.',
+        'Passed report validation in both languages, photo upload, submission, analysis, timeline, notifications, GPS location, admin assignment, worker proof and citizen resolution confirmation.',
       );
     } else {
       throw new Error('Unknown core scenario: ' + scenario);

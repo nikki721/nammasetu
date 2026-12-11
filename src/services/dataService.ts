@@ -22,6 +22,8 @@ interface CollectionMap {
 }
 
 type CollectionName = keyof CollectionMap;
+type Operations = { issues: CivicIssue[]; assignments: WorkAssignment[] };
+const OPERATIONS_KEY = 'issueOperations';
 
 /**
  * Emitted after every successful add / update / remove, in this tab. Services (for example the
@@ -61,6 +63,7 @@ const seeds: { [K in CollectionName]: CollectionMap[K][] } = {
 /** Seed once; reseed automatically if SEED_VERSION is bumped. */
 function ensureSeeded(): void {
   if (storage.get<number>('seedVersion') === SEED_VERSION) return;
+  storage.remove(OPERATIONS_KEY);
   (Object.keys(seeds) as CollectionName[]).forEach((name) => storage.set(name, seeds[name]));
   storage.set('seedVersion', SEED_VERSION);
   // Photos of the reports we just replaced would be orphaned in IndexedDB.
@@ -69,10 +72,17 @@ function ensureSeeded(): void {
 
 function readAll<K extends CollectionName>(name: K): CollectionMap[K][] {
   ensureSeeded();
+  if (name === 'issues' || name === 'assignments') {
+    const operations = storage.get<Operations>(OPERATIONS_KEY);
+    if (operations) return operations[name as keyof Operations] as CollectionMap[K][];
+  }
   return storage.get<CollectionMap[K][]>(name) ?? [];
 }
 
 function writeAll<K extends CollectionName>(name: K, items: CollectionMap[K][]): boolean {
+  if (name === 'issues' || name === 'assignments') {
+    return storage.set(OPERATIONS_KEY, { issues: readAll('issues'), assignments: readAll('assignments'), [name]: items });
+  }
   return storage.set(name, items);
 }
 
@@ -114,6 +124,24 @@ export const dataService = {
   assignments: makeCollection('assignments'),
   notifications: makeCollection('notifications'),
   initiatives: makeCollection('initiatives'),
+
+  /** Persist the report and its assignment together, then publish their changes. */
+  saveIssueAssignment(issue: CivicIssue, assignment: WorkAssignment): void {
+    const issues = readAll('issues');
+    const assignments = readAll('assignments');
+    const previousIssue = issues.find((entry) => entry.id === issue.id);
+    if (!previousIssue) throw new Error('REPORT_MISSING');
+    const previousAssignment = assignments.find((entry) => entry.id === assignment.id);
+    const operations: Operations = {
+      issues: issues.map((entry) => entry.id === issue.id ? issue : entry),
+      assignments: previousAssignment
+        ? assignments.map((entry) => entry.id === assignment.id ? assignment : entry)
+        : [...assignments, assignment],
+    };
+    if (!storage.set(OPERATIONS_KEY, operations)) throw new Error('STORAGE_FAILED');
+    emit({ collection: 'issues', op: 'update', prev: previousIssue, next: issue });
+    emit({ collection: 'assignments', op: previousAssignment ? 'update' : 'add', prev: previousAssignment, next: assignment });
+  },
 
   /** Subscribe to data changes made through this service. Returns the unsubscribe function. */
   onChange(listener: (change: DataChange) => void): () => void {

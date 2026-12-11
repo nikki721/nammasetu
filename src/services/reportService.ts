@@ -11,8 +11,7 @@ export interface ReportDraft {
   photo: ReportPhoto | null; // processed image, null until chosen
   locality: string;
   landmark: string;
-  /** Set when the simulated GPS button was used. */
-  gps: { lat: number; lng: number } | null;
+  gps: { lat: number; lng: number; accuracy?: number } | null;
   description: string;
 }
 
@@ -30,8 +29,8 @@ export function validateStep(step: number, d: ReportDraft): ReportErrors {
   if (step === 3) {
     const locality = d.locality.trim();
     const landmark = d.landmark.trim();
-    if (!locality) e.locality = 'Please enter the locality, for example Indiranagar.';
-    else if (locality.length < LIMITS.localityMin) e.locality = 'Locality is too short.';
+    if (!locality && !d.gps) e.locality = 'Please enter the locality, for example Indiranagar.';
+    else if (locality && locality.length < LIMITS.localityMin) e.locality = 'Locality is too short.';
     else if (locality.length > LIMITS.localityMax) e.locality = `Locality must be ${LIMITS.localityMax} characters or fewer.`;
     if (!landmark) e.landmark = 'Please add a landmark so the team can find the spot.';
     else if (landmark.length < LIMITS.landmarkMin) e.landmark = 'Landmark is too short.';
@@ -49,13 +48,23 @@ export function firstInvalidStep(d: ReportDraft): number | null {
   return null;
 }
 
-/** Prototype stand-in for GPS: a point close to the citizen's locality centre, after a short delay. */
-export function simulateGps(user: User | null): Promise<{ lat: number; lng: number; locality: string }> {
-  const base = (user?.area && localities[user.area]) || localities.Indiranagar;
-  const jitter = () => (Math.random() - 0.5) * 0.004; // about 200 m
-  return new Promise((resolve) =>
-    setTimeout(() => resolve({ lat: +(base.lat + jitter()).toFixed(5), lng: +(base.lng + jitter()).toFixed(5), locality: base.name }), 1200),
-  );
+export function getCurrentLocation(): Promise<NonNullable<ReportDraft['gps']>> {
+  return new Promise((resolve, reject) => {
+    if (!window.isSecureContext || !navigator.geolocation) {
+      reject(new Error('Device location requires a secure connection and a supported browser. You can enter the locality manually.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
+      (error) => {
+        const message = error.code === 1
+          ? 'Location permission is blocked. Allow it in your browser settings or enter the locality manually.'
+          : 'Could not find your location. Try again or enter the locality manually.';
+        reject(new Error(message));
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
+  });
 }
 
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, easy to read out over the phone
@@ -88,11 +97,12 @@ export async function submitReport(draft: ReportDraft, user: User | null): Promi
   const location: IssueLocation = {
     lat: point.lat,
     lng: point.lng,
-    address: `${landmark}, ${known?.name ?? locality}`,
-    ward: known?.ward ?? user.ward ?? '',
-    locality: known?.name ?? locality,
+    address: [landmark, known?.name ?? locality].filter(Boolean).join(', '),
+    ward: known?.ward ?? (draft.gps ? '' : user.ward ?? ''),
+    locality: known?.name ?? (locality || undefined),
     landmark,
     source: draft.gps ? 'gps' : 'manual',
+    accuracy: draft.gps?.accuracy,
   };
 
   const now = new Date().toISOString();

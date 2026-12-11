@@ -64,6 +64,7 @@ export function AppRoutes() {
       <Route element={<RoleGuard role="worker" />}>
         <Route element={<WorkerLayout />}>
           <Route path="/worker" element={<WorkerDashboard />} />
+          <Route path="/worker/completed" element={<WorkerDashboard completed />} />
         </Route>
       </Route>
       <Route element={<RoleGuard role="admin" />}>

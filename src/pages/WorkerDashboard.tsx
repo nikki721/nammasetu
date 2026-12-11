@@ -1,5 +1,8 @@
 import { ClipboardCheck, HardHat, MapPin, StickyNote } from 'lucide-react';
 import { useMemo } from 'react';
+import { CompletionPhoto } from '../components/CompletionPhoto';
+import { IssuePhoto } from '../components/IssuePhoto';
+import { WorkerTaskActions } from '../components/WorkerTaskActions';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
@@ -10,7 +13,7 @@ import { useSession } from '../hooks/useSession';
 import { dataService } from '../services/dataService';
 import { assignmentMeta } from '../utils';
 
-export function WorkerDashboard() {
+export function WorkerDashboard({ completed = false }: { completed?: boolean }) {
   const { user } = useSession();
   const { translate } = useLanguage();
   const version = useDataVersion();
@@ -20,21 +23,22 @@ export function WorkerDashboard() {
     if (!worker) return [];
     return dataService.assignments
       .getAll()
-      .filter((a) => a.workerId === worker.id && a.status !== 'completed')
+      .filter((a) => a.workerId === worker.id && (a.status === 'completed') === completed)
+      .sort((a, b) => (b.completedAt ?? b.assignedAt).localeCompare(a.completedAt ?? a.assignedAt))
       .map((assignment) => ({ assignment, issue: dataService.issues.getById(assignment.issueId) }));
-  }, [user?.id, version]);
+  }, [completed, user?.id, version]);
 
   return (
     <>
       <div className="mb-5 flex items-start gap-4 rounded-dialog bg-forest-100 p-5 text-forest-800">
         <HardHat className="mt-1 shrink-0 text-forest-700" size={30} aria-hidden="true" />
-        <PageHeading title={translate('My tasks')} subtitle={`${tasks.length} ${translate('to do')}`} />
+        <PageHeading title={translate(completed ? 'Completed tasks' : 'My tasks')} subtitle={completed ? undefined : `${tasks.length} ${translate('to do')}`} />
       </div>
       {tasks.length === 0 ? (
         <EmptyState
           icon={ClipboardCheck}
-          title={translate('No tasks right now')}
-          message={translate('New work will appear here when it is assigned to you.')}
+          title={translate(completed ? 'No completed tasks' : 'No tasks right now')}
+          message={translate(completed ? 'Your completed repairs will appear here.' : 'New work will appear here when it is assigned to you.')}
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -51,12 +55,26 @@ export function WorkerDashboard() {
                     <MapPin className="mt-1 shrink-0" size={20} aria-hidden="true" /> {issue.location.address}
                   </p>
                 )}
+                {issue?.location.source === 'gps' && issue.location.accuracy !== undefined && (
+                  <a
+                    href={`https://www.openstreetmap.org/?mlat=${issue.location.lat}&mlon=${issue.location.lng}#map=18/${issue.location.lat}/${issue.location.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="self-start text-forest-700 underline"
+                  >
+                    {translate('View device location on map')}
+                  </a>
+                )}
+                {issue && !completed && <IssuePhoto issue={issue} />}
                 {issue?.description && <p className="text-body-lg">{issue.description}</p>}
                 {assignment.notes && (
                   <p className="flex items-start gap-2 text-ink-soft">
                     <StickyNote className="mt-1 shrink-0" size={20} aria-hidden="true" /> {assignment.notes}
                   </p>
                 )}
+                {issue && (completed
+                  ? <CompletionPhoto issue={issue} fallbackUrl={assignment.completionPhotoUrl} />
+                  : <WorkerTaskActions assignment={assignment} />)}
               </Card>
             );
           })}

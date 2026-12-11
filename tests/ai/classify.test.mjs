@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import test from 'node:test';
-import { createClassifier } from '../../server/classify.mjs';
+import { createClassifier, createCompletionVerifier } from '../../server/classify.mjs';
 
 const photo = readFileSync(new URL('../../public/demo/pothole.webp', import.meta.url));
 const observation = 'A depression is visible in the road surface.';
@@ -90,4 +90,36 @@ test('respects a long Retry-After without resending the photo', async () => {
   });
   assert.equal(calls, 1);
   assert.equal(res.statusCode, 503);
+});
+
+test('compares the original and completion photos and accepts only a supported verdict', async () => {
+  const completed = readFileSync(new URL('../../public/demo/completed.webp', import.meta.url));
+  const input = {
+    category: 'pothole',
+    original: 'data:image/webp;base64,' + photo.toString('base64'),
+    completion: 'data:image/webp;base64,' + completed.toString('base64'),
+  };
+  const verify = async (payload, fetchImpl) => {
+    const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(payload))]), {
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    });
+    const res = { statusCode: 200, setHeader() {}, end(body) { this.json = JSON.parse(body); } };
+    await createCompletionVerifier({ apiKey: 'test-only', fetchImpl })(req, res);
+    return res;
+  };
+  const mockGemini = verdict => (_url, options) => {
+    const request = JSON.parse(options.body);
+    assert.deepEqual(request.contents[0].parts.filter(part => part.inlineData).map(part => part.inlineData.data), [
+      photo.toString('base64'), completed.toString('base64'),
+    ]);
+    const text = JSON.stringify({ verdict, observation });
+    return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] });
+  };
+  for (const verdict of ['completed', 'not_completed', 'unclear']) {
+    assert.equal((await verify(input, mockGemini(verdict))).json.verdict, verdict);
+  }
+  assert.equal((await verify(input, mockGemini('unsupported'))).statusCode, 502);
+  const identical = await verify({ ...input, completion: input.original }, () => assert.fail('contacted Gemini'));
+  assert.equal(identical.json.verdict, 'unclear');
 });

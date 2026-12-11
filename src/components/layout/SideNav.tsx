@@ -8,6 +8,7 @@ const adminSections: Partial<Record<TranslationKey, string>> = {
   'nav.issues': 'issue-register',
   'nav.departments': 'departments',
   'nav.workers': 'workers',
+  'nav.assignments': 'assignments',
   'nav.analytics': 'analytics',
 };
 

@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, Search } from 'lucide-react';
 import { useState } from 'react';
+import { AssignWorkerForm } from '../components/admin/AssignWorkerForm';
+import { CompletionPhoto } from '../components/CompletionPhoto';
 import { IssueCard } from '../components/IssueCard';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Badge, PriorityBadge, StatusBadge } from '../components/ui/Badge';
@@ -12,7 +14,7 @@ import { useDataVersion } from '../hooks/useDataVersion';
 import { useLanguage } from '../hooks/useLanguage';
 import { dataService } from '../services/dataService';
 import type { IssueStatus } from '../types';
-import { formatDate, statusMeta } from '../utils';
+import { assignmentMeta, formatDate, statusMeta } from '../utils';
 
 export function AdminDashboard() {
   const { t, translate, language } = useLanguage();
@@ -23,6 +25,11 @@ export function AdminDashboard() {
   const issues = [...dataService.issues.getAll()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const departments = dataService.departments.getAll();
   const workers = dataService.workers.getAll();
+  const assignments = dataService.assignments.getAll().sort((a, b) => b.assignedAt.localeCompare(a.assignedAt));
+  const issueById = new Map(issues.map((issue) => [issue.id, issue]));
+  const workerById = new Map(workers.map((worker) => [worker.id, worker]));
+  const latestByIssue = new Map([...assignments].reverse().map((assignment) => [assignment.issueId, assignment]));
+  const activeIssues = new Set(assignments.filter((assignment) => assignment.status !== 'completed').map((assignment) => assignment.issueId));
   const statuses = Object.keys(statusMeta) as IssueStatus[];
   const resolved = issues.filter((issue) => issue.status === 'resolved').length;
   const assessed = issues.filter((issue) => issue.ai).length;
@@ -102,32 +109,67 @@ export function AdminDashboard() {
           </div>
         ) : (
           <ul className="divide-y divide-line">
-            {filtered.map((issue) => (
-              <li key={issue.id}>
-                <details className="group">
-                  <summary className="grid min-h-control cursor-pointer list-none gap-2 px-4 py-4 transition-colors hover:bg-forest-50 sm:px-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold">{issue.title}</p>
-                      <p className="mt-1 break-words text-caption text-ink-soft">
-                        {issue.location.address} · {formatDate(issue.createdAt, language)}
-                      </p>
+            {filtered.map((issue) => {
+              const assignment = latestByIssue.get(issue.id);
+              const worker = assignment && workerById.get(assignment.workerId);
+              const canAssign = !activeIssues.has(issue.id) && ['reported', 'under_review', 'assigned', 'in_progress'].includes(issue.status);
+              return (
+                <li key={issue.id}>
+                  <details className="group">
+                    <summary className="grid min-h-control cursor-pointer list-none gap-2 px-4 py-4 transition-colors hover:bg-forest-50 sm:px-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+                      <div className="min-w-0">
+                        <p className="break-words font-semibold">{issue.title}</p>
+                        <p className="mt-1 break-words text-caption text-ink-soft">
+                          {issue.location.address} · {formatDate(issue.createdAt, language)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={issue.status} />
+                        {issue.ai && <PriorityBadge priority={issue.ai.severity} />}
+                        <ChevronDown
+                          className="ml-auto shrink-0 text-ink-soft transition-transform group-open:rotate-180"
+                          size={18}
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </summary>
+                    <div className="space-y-3 bg-paper px-4 pb-4 pt-2 sm:px-5">
+                      <IssueCard issue={issue} showAI />
+                      {worker && <p className="text-body">{translate('Assigned worker')} · <strong>{worker.name}</strong></p>}
+                      <CompletionPhoto issue={issue} fallbackUrl={assignment?.completionPhotoUrl} />
+                      {canAssign && <AssignWorkerForm issueId={issue.id} workers={workers} />}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={issue.status} />
-                      {issue.ai && <PriorityBadge priority={issue.ai.severity} />}
-                      <ChevronDown
-                        className="ml-auto shrink-0 text-ink-soft transition-transform group-open:rotate-180"
-                        size={18}
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </summary>
-                  <div className="bg-paper px-4 pb-4 pt-2 sm:px-5">
-                    <IssueCard issue={issue} showAI />
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+
+      <Card id="assignments" className="scroll-mt-24">
+        <h2 className="text-headline">{t('nav.assignments')}</h2>
+        <a href="#issue-register" className="mt-1 inline-block text-caption font-semibold text-forest-700 underline">
+          {translate('Open the issue register to assign a report')}
+        </a>
+        {assignments.length === 0 ? (
+          <p className="mt-3 text-ink-soft">{translate('No assignments yet')}</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {assignments.map((assignment) => {
+              const meta = assignmentMeta[assignment.status];
+              return (
+                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                    <p className="font-semibold">{issueById.get(assignment.issueId)?.title ?? assignment.issueId}</p>
+                    <p className="text-caption text-ink-soft">
+                      {workerById.get(assignment.workerId)?.name ?? translate('Worker')} · {formatDate(assignment.assignedAt, language)}
+                    </p>
                   </div>
-                </details>
-              </li>
-            ))}
+                  <Badge tone={meta.tone}>{translate(meta.label)}</Badge>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>

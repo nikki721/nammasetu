@@ -5,7 +5,7 @@ import type { Role, User } from '../types';
 interface SessionValue {
   user: User | null;
   role: Role | null;
-  enterAs: (role: Role) => void;
+  enterAs: (role: Role, userId?: string) => void;
   leave: () => void;
 }
 
@@ -18,9 +18,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return id ? (dataService.users.getById(id) ?? null) : null;
   });
 
-  const enterAs = useCallback((role: Role) => {
-    const demo = dataService.getDemoUser(role);
-    if (demo) {
+  const enterAs = useCallback((role: Role, userId?: string) => {
+    const demo = userId ? dataService.users.getById(userId) : dataService.getDemoUser(role);
+    if (demo?.role === role) {
       dataService.setSessionUserId(demo.id);
       setUser(demo);
     }

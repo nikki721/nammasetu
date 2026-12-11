@@ -54,7 +54,7 @@ export function ReviewSummary({ draft, onEdit }: { draft: ReportDraft; onEdit: (
         <p className="text-ink-soft">{draft.landmark.trim()}</p>
         {draft.gps && (
           <p className="text-caption text-ink-soft">
-            {translate('GPS (simulated):')} {draft.gps.lat}, {draft.gps.lng}
+            {translate('Device location')} · {draft.gps.lat.toFixed(5)}, {draft.gps.lng.toFixed(5)}
           </p>
         )}
       </Row>

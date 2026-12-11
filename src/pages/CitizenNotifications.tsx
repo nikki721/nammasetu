@@ -1,7 +1,6 @@
 import { useLanguage } from '../hooks/useLanguage';
 import { BellOff, CheckCheck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { DemoControls } from '../components/citizen/DemoControls';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -91,10 +90,6 @@ export function CitizenNotifications() {
           ))}
         </ul>
       )}
-
-      <div className="mt-8">
-        <DemoControls />
-      </div>
     </>
   );
 }

@@ -3,6 +3,7 @@ import { ArrowLeft, Calendar, FileSearch, MapPin, Sparkles } from 'lucide-react'
 import { useParams } from 'react-router-dom';
 import { AnalysisResultCard } from '../components/citizen/analysis/AnalysisResultCard';
 import { ProgressTimeline } from '../components/citizen/ProgressTimeline';
+import { CompletionPhoto } from '../components/CompletionPhoto';
 import { IssuePhoto } from '../components/IssuePhoto';
 import { PageHeading } from '../components/layout/PageHeading';
 import { SectionHeading } from '../components/layout/SectionHeading';
@@ -54,6 +55,8 @@ export function CitizenReportDetail() {
           <SectionHeading title={translate('Original photograph')} />
           <IssuePhoto issue={issue} variant="hero" placeholder />
         </section>
+
+        <CompletionPhoto issue={issue} fallbackUrl={report.assignment?.completionPhotoUrl} />
 
         <section>
           <SectionHeading title={translate('Status')} />
@@ -132,7 +135,7 @@ export function CitizenReportDetail() {
                 </p>
                 <p className="mt-1 text-caption text-ink-soft">
                   {issue.location.ward}
-                  {issue.location.source === 'gps' && ' · Simulated GPS location'}
+                  {issue.location.accuracy !== undefined && `${issue.location.ward ? ' · ' : ''}${translate('Device location')} · ${issue.location.lat.toFixed(5)}, ${issue.location.lng.toFixed(5)}`}
                   {issue.location.source === 'manual' && ' · Typed by you'}
                 </p>
               </Row>

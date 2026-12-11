@@ -74,7 +74,8 @@ export interface IssueLocation {
   /** Set for citizen-submitted reports. */
   locality?: string;
   landmark?: string;
-  /** 'gps' = simulated current-location button, 'manual' = typed by the citizen. */
+  /** 'gps' = current location from the device, 'manual' = typed by the citizen. */
+  accuracy?: number; // Device location accuracy in metres, when available
   source?: 'gps' | 'manual';
 }
 
@@ -134,6 +135,8 @@ export interface CivicIssue {
   statusHistory?: StatusEvent[];
   /** Worker's photograph of the finished work (id in services/photoStore.ts). Setting it creates a "completion photograph submitted" notification. */
   completionPhotoId?: string;
+  completionVerification?: { observation: string; model: string; analyzedAt: string };
+  completionPhotoUrl?: string;
   createdAt: string; // ISO date
   updatedAt: string; // ISO date
 }

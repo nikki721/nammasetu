@@ -22,7 +22,7 @@ export const navigation: Record<Role, NavConfigItem[]> = {
   ],
   worker: [
     { labelKey: 'nav.tasks', icon: ClipboardList, to: '/worker' },
-    { labelKey: 'nav.completed', icon: CheckCircle2 },
+    { labelKey: 'nav.completed', icon: CheckCircle2, to: '/worker/completed' },
     { labelKey: 'nav.alerts', icon: Bell },
   ],
   admin: [

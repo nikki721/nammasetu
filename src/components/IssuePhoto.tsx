@@ -6,6 +6,7 @@ import { cn } from '../utils';
 
 interface IssuePhotoProps {
   issue: CivicIssue;
+  alt?: string;
   /** card: fixed-height crop for lists · hero: whole photo at its natural shape, for detail pages. */
   variant?: 'card' | 'hero';
   /** Show a "no photo" box instead of nothing when the issue has no photo (keeps list cards aligned). */
@@ -15,7 +16,7 @@ interface IssuePhotoProps {
 const frame = { card: 'h-40', hero: 'min-h-48' } as const;
 
 /** Shows an issue's photo (from IndexedDB or a data URL), with loading and "not available" states. */
-export function IssuePhoto({ issue, variant = 'card', placeholder = false }: IssuePhotoProps) {
+export function IssuePhoto({ issue, alt, variant = 'card', placeholder = false }: IssuePhotoProps) {
   const { translate } = useLanguage();
   const photo = useIssuePhoto(issue);
   if (photo.status === 'none') {
@@ -47,7 +48,7 @@ export function IssuePhoto({ issue, variant = 'card', placeholder = false }: Iss
   return (
     <img
       src={photo.url}
-      alt={`Photo of ${issue.title}`}
+      alt={alt ?? `Photo of ${issue.title}`}
       className={cn(
         'w-full rounded-control border border-line bg-surface',
         variant === 'card' ? 'h-40 object-cover' : 'max-h-[28rem] object-contain',

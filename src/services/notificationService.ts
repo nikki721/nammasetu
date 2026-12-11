@@ -123,7 +123,7 @@ export function eventsFromChange(change: DataChange): AppEvent[] {
       if (next.status === 'resolved') events.push({ event: 'issue_resolved', issueId: next.id, at });
       if (prev.status === 'resolved') events.push({ event: 'issue_reopened', issueId: next.id, at, reason: [...(next.statusHistory ?? [])].reverse().find((h) => h.status === next.status)?.note?.replace(/^Reopened:\s*/i, '') });
     }
-    if (photoNew) events.push({ event: 'completion_photo_submitted', issueId: next.id, at });
+    if (photoNew && next.status !== 'resolved') events.push({ event: 'completion_photo_submitted', issueId: next.id, at });
     return events;
   }
 

@@ -16,7 +16,7 @@ import {
   emptyDraft,
   firstInvalidStep,
   LIMITS,
-  simulateGps,
+  getCurrentLocation,
   submitReport,
   validateStep,
   type ReportDraft,
@@ -36,7 +36,7 @@ export function CitizenReport() {
   const [errors, setErrors] = useState<ReportErrors>({});
   const [backToReview, setBackToReview] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [gpsLocality, setGpsLocality] = useState('');
+  const [locationError, setLocationError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const mounted = useRef(false);
@@ -68,6 +68,7 @@ export function CitizenReport() {
   }
 
   function handleNext() {
+    if (locating) return;
     const found = validateStep(step, draft);
     if (Object.keys(found).length) {
       setErrors(found);
@@ -82,20 +83,17 @@ export function CitizenReport() {
     goTo(backToReview ? TOTAL_STEPS : step + 1);
   }
 
-  function handleLocate() {
+  async function handleLocate() {
     setLocating(true);
-    setErrors((e) => ({ ...e, locality: undefined }));
-    void simulateGps(user).then((spot) => {
+    setLocationError('');
+    try {
+      update({ gps: await getCurrentLocation() });
+      setErrors((current) => ({ ...current, locality: undefined }));
+    } catch (error) {
+      setLocationError(error instanceof Error ? error.message : 'Could not find your location. Try again or enter the locality manually.');
+    } finally {
       setLocating(false);
-      setGpsLocality(spot.locality);
-      setDraft((d) => ({ ...d, gps: { lat: spot.lat, lng: spot.lng }, locality: d.locality.trim() ? d.locality : spot.locality }));
-    });
-  }
-
-  function handleLocality(value: string) {
-    // Typing a different locality means the simulated GPS point no longer applies.
-    const keepGps = draft.gps && value.trim().toLowerCase() === gpsLocality.toLowerCase();
-    update({ locality: value, ...(keepGps ? {} : { gps: null }) });
+    }
   }
 
   function handleSubmit() {
@@ -152,16 +150,22 @@ export function CitizenReport() {
               {draft.gps && !locating && (
                 <p role="status" className="flex items-start gap-1.5 text-caption font-medium text-done-text">
                   <MapPinCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  {translate('Location found (simulated GPS):')} {draft.gps.lat}, {draft.gps.lng}
+                  {translate('Device location found')} · {draft.gps.lat.toFixed(5)}, {draft.gps.lng.toFixed(5)}
                 </p>
+              )}
+              {locationError && <p role="alert" className="text-caption text-critical-text">{translate(locationError)}</p>}
+              {draft.gps && (
+                <Button variant="ghost" size="sm" disabled={locating} onClick={() => update({ gps: null })}>
+                  {translate('Remove device location')}
+                </Button>
               )}
             </div>
             <Input
-              label={translate('Locality')}
+              label={translate(draft.gps ? 'Locality (optional)' : 'Locality')}
               size="lg"
-              required
+              required={!draft.gps}
               value={draft.locality}
-              onChange={(e) => handleLocality(e.target.value)}
+              onChange={(e) => update({ locality: e.target.value })}
               error={errors.locality && translate(errors.locality)}
               hint={translate('The area or neighbourhood, for example Indiranagar.')}
               placeholder={translate('e.g. Indiranagar')}
@@ -235,6 +239,7 @@ export function CitizenReport() {
             type="submit"
             size="lg"
             loading={submitting}
+            disabled={locating}
             icon={isReview ? <Send size={22} aria-hidden="true" /> : <ArrowRight size={22} aria-hidden="true" />}
             className="sm:min-w-48"
           >

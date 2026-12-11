@@ -1,9 +1,10 @@
 import { ArrowLeft, HardHat, LayoutDashboard, MapPinned, type LucideIcon } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { Logo } from '../components/layout/Logo';
 import { RoleCard } from '../components/RoleCard';
+import { Select } from '../components/ui/Select';
 import { useLanguage } from '../hooks/useLanguage';
 import { useSession } from '../hooks/useSession';
 import { dataService } from '../services/dataService';
@@ -35,8 +36,11 @@ export function RoleSelection() {
     [],
   );
 
+  const [workerId, setWorkerId] = useState(identities.worker?.id ?? '');
+  const workers = dataService.workers.getAll().map((worker) => ({ value: worker.userId, label: worker.name }));
+
   const choose = (role: Role) => {
-    enterAs(role);
+    enterAs(role, role === 'worker' ? workerId : undefined);
     navigate(roleHome[role]);
   };
 
@@ -68,6 +72,9 @@ export function RoleSelection() {
                 description={translate(description)}
                 identityName={user?.name ?? 'Demo user'}
                 identityDetail={user?.area}
+                identityPicker={role === 'worker' && workers.length > 0 ? (
+                  <Select label={translate('Worker identity')} value={workerId} options={workers} onChange={(event) => setWorkerId(event.target.value)} />
+                ) : undefined}
                 actionLabel={t(`roles.continue.${role}`)}
                 onSelect={() => choose(role)}
               />
