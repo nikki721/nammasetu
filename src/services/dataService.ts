@@ -154,6 +154,19 @@ export const dataService = {
     return readAll('users').find((u) => u.role === role);
   },
 
+  savedNearby: {
+    get(userId: string): string[] {
+      const ids = storage.get<Record<string, string[]>>('savedNearby')?.[userId];
+      return Array.isArray(ids) ? ids : [];
+    },
+    toggle(userId: string, issueId: string): boolean {
+      const all = storage.get<Record<string, string[]>>('savedNearby') ?? {};
+      const ids = this.get(userId);
+      const next = ids.includes(issueId) ? ids.filter((id) => id !== issueId) : [...ids, issueId];
+      return storage.set('savedNearby', { ...all, [userId]: next });
+    },
+  },
+
   getSessionUserId(): string | null {
     return storage.get<string>('sessionUserId');
   },
@@ -166,6 +179,7 @@ export const dataService = {
 
   /** Wipe prototype data and restore the seed. */
   resetDemoData(): void {
+    storage.remove('savedNearby');
     storage.remove('seedVersion');
     ensureSeeded();
   },

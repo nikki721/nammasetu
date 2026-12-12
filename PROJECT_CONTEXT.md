@@ -470,3 +470,9 @@ All data access goes through `dataService`; pages never touch `localStorage` dir
 12. Changing an issue's status: also set `updatedAt` and append a `statusHistory` event, and keep the `WorkAssignment` timestamps in step, so the citizen timeline stays correct.
 13. Citizen notifications are created by `notificationService` from data changes. Never insert notifications by hand for issue events; change the data and let the service react.
 14. Before finishing: `npm run build` passes, every role flow (`/` → role → dashboard → Switch role) works at mobile and desktop widths, both languages render without overflow, and this file is updated.
+
+### 2026-12-12 · Neighbourhood tracking
+- Citizen home and Explore cards support Save and an expandable public progress timeline. The timeline omits internal notes, identities and AI analysis.
+- Explore groups neighbours’ reports within 3 km into Open, Fixed and Saved. Category filters apply to all counts. Fixed and Saved sort by latest update. The initial demo has no resolved neighbour reports.
+- Bookmarks live in the per-user savedNearby browser preference and clear with demo reset. No seed schema change or new alerts. Shared writes refresh citizen data.
+- Production build passed. Chrome smoke tests passed at 360 and 1280 widths for role entry/exit, saving across reload, opening progress, Kannada layout and removing a bookmark.

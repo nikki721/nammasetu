@@ -1,5 +1,10 @@
 /** Kannada translations for shared presentation copy. Stored reports and user text retain their original language. */
 export const interfaceKannada: Readonly<Partial<Record<string, string>>> = {
+  'Reports from neighbours within {radius} km of {locality}.': '{locality} ಸುತ್ತಲಿನ {radius} ಕಿ.ಮೀ. ವ್ಯಾಪ್ತಿಯ ನೆರೆಹೊರೆಯ ವರದಿಗಳು.',
+  'Save reports to track them here, even after repairs.': 'ದುರಸ್ತಿಯ ನಂತರವೂ ವರದಿಗಳನ್ನು ಇಲ್ಲಿ ನೋಡಲು ಅವುಗಳನ್ನು ಉಳಿಸಿ.',
+  'No matching reports nearby.': 'ಹತ್ತಿರದಲ್ಲಿ ಹೊಂದಿಕೆಯಾಗುವ ವರದಿಗಳಿಲ್ಲ.',
+  'Could not update saved reports on this device.': 'ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿದ ವರದಿಗಳನ್ನು ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+  'A neighbour reported this issue.': 'ನೆರೆಹೊರೆಯವರು ಈ ಸಮಸ್ಯೆಯನ್ನು ವರದಿ ಮಾಡಿದ್ದಾರೆ.',
   "AI photo workflow": "ಎಐ ಫೋಟೋ ವಿಶ್ಲೇಷಣೆ",
   "Load saved photo": "ಉಳಿಸಿದ ಫೋಟೋ ತೆರೆಯಿರಿ",
   "Reading the photo from this device…": "ಈ ಸಾಧನದಿಂದ ಫೋಟೋ ಓದಲಾಗುತ್ತಿದೆ…",
