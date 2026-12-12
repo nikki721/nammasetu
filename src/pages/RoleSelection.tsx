@@ -1,4 +1,7 @@
 import { ArrowLeft, HardHat, LayoutDashboard, MapPinned, type LucideIcon } from 'lucide-react';
+import { room, changeRoom, inviteLink } from '../services/shared';
+import { Button } from '../components/ui/Button';
+import { CopyButton } from '../components/ui/CopyButton';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
@@ -81,7 +84,18 @@ export function RoleSelection() {
             );
           })}
         </div>
-        <p className="mt-6 text-caption text-ink-soft">{translate('Demo data is stored only in this browser and can be reset at any time.')}</p>
+        <div className="mt-6 space-y-2 text-caption text-ink-soft">
+          <p>{translate(room ? 'Shared demo. Anyone with this link can view photos and change reports in any role. Use sample data only.'
+            : 'Demo data is stored only in this browser and can be reset at any time.')}</p>
+          {room && <div className="flex flex-wrap items-center gap-2">
+            <input readOnly value={inviteLink} aria-label={translate('Copy shared demo link')}
+              className="min-w-0 max-w-full rounded-control border border-line p-2" onFocus={e => e.target.select()} />
+            <CopyButton value={inviteLink} label={translate('Copy shared demo link')} />
+          </div>}
+          <Button size="sm" variant="ghost" onClick={() => changeRoom(!room)}>
+            {translate(room ? 'Leave shared demo' : 'Start a new shared demo')}
+          </Button>
+        </div>
       </main>
     </div>
   );

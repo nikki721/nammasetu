@@ -8,6 +8,11 @@ import type { Language } from '../types';
  * Kannada strings should be reviewed by a native speaker before any public release.
  */
 const en = {
+  'explore.open': 'Open',
+  'explore.fixed': 'Fixed',
+  'explore.saved': 'Saved',
+  'explore.save': 'Save',
+  'explore.progress': 'Progress',
   // Navigation
   'nav.home': 'Home',
   'nav.report': 'Report',
@@ -68,6 +73,11 @@ const en = {
 export type TranslationKey = keyof typeof en;
 
 const kn: Record<TranslationKey, string> = {
+  'explore.open': 'ಬಾಕಿ',
+  'explore.fixed': 'ಪರಿಹಾರ',
+  'explore.saved': 'ಉಳಿಸಿದವು',
+  'explore.save': 'ಉಳಿಸಿ',
+  'explore.progress': 'ಪ್ರಗತಿ',
   'nav.home': 'ಮುಖಪುಟ',
   'nav.report': 'ವರದಿ ಮಾಡಿ',
   'nav.nearby': 'ಹತ್ತಿರ',

@@ -10,17 +10,23 @@ import { notificationService } from './services/notificationService';
 import { migrateLegacyPhotos } from './services/photoMigration';
 import './index.css';
 
-void migrateLegacyPhotos();
-notificationService.start(); // turns changes in the shared data into notifications
+import { startSharing } from './services/shared';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <LanguageProvider>
-        <SessionProvider>
-          <AppRoutes />
-        </SessionProvider>
-      </LanguageProvider>
-    </BrowserRouter>
-  </StrictMode>,
-);
+async function mount() {
+  await startSharing();
+  void migrateLegacyPhotos();
+  notificationService.start(); // turns changes in the shared data into notifications
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <LanguageProvider>
+          <SessionProvider>
+            <AppRoutes />
+          </SessionProvider>
+        </LanguageProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  );
+}
+void mount();

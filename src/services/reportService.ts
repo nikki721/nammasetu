@@ -3,6 +3,7 @@ import type { CivicIssue, IssueCategory, IssueLocation, User } from '../types';
 import { categoryLabel } from '../utils';
 import { blobToDataUrl, type ReportPhoto } from '../utils/image';
 import { dataService } from './dataService';
+import { room } from './shared';
 import { photoStore } from './photoStore';
 
 /** What the citizen fills in across the five steps. */
@@ -91,14 +92,13 @@ export async function submitReport(draft: ReportDraft, user: User | null): Promi
   const locality = draft.locality.trim();
   const landmark = draft.landmark.trim();
   const known = Object.values(localities).find((l) => l.name.toLowerCase() === locality.toLowerCase());
-  const fallback = (user.area && localities[user.area]) || localities.Indiranagar;
-  const point = draft.gps ?? known ?? fallback; // typed localities we do not know use the citizen's own locality centre for now
+  const point = draft.gps ?? known;
 
   const location: IssueLocation = {
-    lat: point.lat,
-    lng: point.lng,
+    lat: point?.lat,
+    lng: point?.lng,
     address: [landmark, known?.name ?? locality].filter(Boolean).join(', '),
-    ward: known?.ward ?? (draft.gps ? '' : user.ward ?? ''),
+    ward: known?.ward ?? '',
     locality: known?.name ?? (locality || undefined),
     landmark,
     source: draft.gps ? 'gps' : 'manual',
@@ -116,6 +116,7 @@ export async function submitReport(draft: ReportDraft, user: User | null): Promi
     photoRef = { photoId: id };
     void photoStore.requestPersistence();
   } catch {
+    if (room) return { ok: false, message: 'Could not upload the photo. Try again.' };
     try {
       photoRef = { photoUrl: await blobToDataUrl(draft.photo.blob) };
     } catch {

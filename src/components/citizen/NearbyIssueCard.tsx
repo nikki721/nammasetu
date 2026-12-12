@@ -1,5 +1,11 @@
 import { useLanguage } from '../../hooks/useLanguage';
-import { MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { useSession } from '../../hooks/useSession';
+import { dataService } from '../../services/dataService';
+import { buildTimeline } from '../../services/timeline';
+import { Button } from '../ui/Button';
+import { ProgressTimeline } from './ProgressTimeline';
+import { Bookmark, ChevronDown, MapPin } from 'lucide-react';
 import type { CivicIssue } from '../../types';
 import { categoryLabel, formatDistance, formatRelative } from '../../utils';
 import { categoryIcon } from '../../utils/icons';
@@ -8,7 +14,11 @@ import { Card } from '../ui/Card';
 
 /** Compact card for an issue reported by someone else nearby. */
 export function NearbyIssueCard({ issue, distanceKm }: { issue: CivicIssue; distanceKm: number }) {
-  const { translate, language } = useLanguage();
+  const { t, translate, language } = useLanguage();
+  const { user } = useSession();
+  const [expanded, setExpanded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const saved = !!user && dataService.savedNearby.get(user.id).includes(issue.id);
   const Icon = categoryIcon[issue.category];
   return (
     <Card className="flex gap-3">
@@ -33,6 +43,29 @@ export function NearbyIssueCard({ issue, distanceKm }: { issue: CivicIssue; dist
         <p className="mt-2 text-caption text-ink-soft">
           {translate(categoryLabel[issue.category])} · {translate('Reported')} {formatRelative(issue.createdAt, undefined, language)}
         </p>
+        <div className="mt-3 flex flex-wrap gap-1">
+          {user && (
+            <Button size="sm" variant={saved ? 'primary' : 'secondary'} aria-pressed={saved}
+              icon={<Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />}
+              onClick={() => setFailed(!dataService.savedNearby.toggle(user.id, issue.id))}>
+              {t(saved ? 'explore.saved' : 'explore.save')}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+            icon={<ChevronDown size={16} className={expanded ? 'rotate-180' : ''} />}>
+            {t('explore.progress')}
+          </Button>
+        </div>
+        {failed && <p role="alert">{translate('Could not update saved reports on this device.')}</p>}
+        {expanded && (
+          <div className="mt-3 border-t border-line pt-4">
+            <ProgressTimeline steps={buildTimeline(issue).filter(step => step.key !== 'analysis').map(step => ({
+              ...step,
+              note: undefined,
+              description: step.key === 'reported' ? 'A neighbour reported this issue.' : step.description,
+            }))} />
+          </div>
+        )}
       </div>
     </Card>
   );

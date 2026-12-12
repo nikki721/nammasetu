@@ -5,6 +5,8 @@
  *
  * Every method rejects if IndexedDB is unavailable (e.g. some private modes); callers decide the fallback.
  */
+import { room, sharedPhoto } from './shared';
+
 const DB_NAME = 'nammasetu-photos';
 const STORE = 'photos';
 
@@ -39,9 +41,9 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 }
 
 export const photoStore = {
-  put: (id: string, blob: Blob): Promise<unknown> => run('readwrite', (s) => s.put(blob, id)),
-  get: async (id: string): Promise<Blob | null> => ((await run<Blob | undefined>('readonly', (s) => s.get(id))) ?? null),
-  remove: (id: string): Promise<unknown> => run('readwrite', (s) => s.delete(id)),
+  put: (id: string, blob: Blob): Promise<unknown> => room ? sharedPhoto(id, blob) : run('readwrite', (s) => s.put(blob, id)),
+  get: async (id: string): Promise<Blob | null> => room ? sharedPhoto(id) : ((await run<Blob | undefined>('readonly', (s) => s.get(id))) ?? null),
+  remove: (id: string): Promise<unknown> => room ? Promise.resolve() : run('readwrite', (s) => s.delete(id)),
   clear: (): Promise<unknown> => run('readwrite', (s) => s.clear()),
   /** Asks the browser not to evict our data when the device is low on space. Best effort, never throws. */
   requestPersistence: async (): Promise<void> => {

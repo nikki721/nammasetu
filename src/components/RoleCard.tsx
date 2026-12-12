@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from './ui/Button';
+import { enterDepth } from '../utils/depth';
 import { Card } from './ui/Card';
 
 interface RoleCardProps {
@@ -28,8 +29,8 @@ export function RoleCard({ icon: Icon, title, description, identityName, identit
     .join('');
 
   return (
-    <Card className="flex h-full flex-col gap-4 sm:!p-6">
-      <span className="flex h-14 w-14 items-center justify-center rounded-card bg-forest-50 text-forest-600">
+    <Card onPointerEnter={enterDepth} className="role-depth flex h-full flex-col gap-4 sm:!p-6">
+      <span className="role-symbol flex h-14 w-14 items-center justify-center rounded-card bg-forest-50 text-forest-600">
         <Icon size={30} aria-hidden="true" />
       </span>
       <div>

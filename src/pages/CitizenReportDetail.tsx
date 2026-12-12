@@ -135,7 +135,7 @@ export function CitizenReportDetail() {
                 </p>
                 <p className="mt-1 text-caption text-ink-soft">
                   {issue.location.ward}
-                  {issue.location.accuracy !== undefined && `${issue.location.ward ? ' · ' : ''}${translate('Device location')} · ${issue.location.lat.toFixed(5)}, ${issue.location.lng.toFixed(5)}`}
+                  {issue.location.lat !== undefined && issue.location.lng !== undefined && issue.location.accuracy !== undefined && `${issue.location.ward ? ' · ' : ''}${translate('Device location')} · ${issue.location.lat.toFixed(5)}, ${issue.location.lng.toFixed(5)}`}
                   {issue.location.source === 'manual' && ' · Typed by you'}
                 </p>
               </Row>

@@ -3,6 +3,30 @@
 > Read this file first in every development session. Update it at the end of every session.
 > Tagline: **NammaSetu – Connecting Citizens. Creating Change.**
 
+## Stage 3 depth effects
+
+The landing photograph and example report move in opposite directions on hover. Role cards tilt until a control receives focus. The report timeline animates completed connectors and checkpoints, and the demo dissolves between photos with a separate panel entrance. The dashboard welcome panel stays unchanged. CSS handles perspective without WebGL. The optional pointer module loads on a compatible pointer entering a surface. Reduced motion disables movement.
+
+Run `npm run build` and `node tests/depth-browser.mjs` for desktop, simulated touch and reduced-motion Chrome checks with WebGL disabled.
+
+## Stage 2 workflow update · 12 December 2026
+
+This section supersedes earlier implementation notes on storage, analysis and closure. The nine-chapter presentation remains a scripted example. Real reports use Gemini for photo classification, followed by location matching, duplicate detection, priority scoring, severity bands and department routing in TypeScript. Priority uses category, wording, sensitive locations and matching reports. The example score of 88 is illustrative. Unknown typed locations keep their address without inheriting home coordinates.
+
+The administrator approves or changes the department before assignment. The worker sees priority, starts work and submits proof. Gemini checks the available original and completion images. A successful check leaves the issue awaiting verification. Only an administrator can approve it in the app. Returning a repair requires instructions for the worker. Approval resolves the report and triggers the in-app notification.
+
+### Shared demo
+
+Use Node 24 and run `npm run dev`. Keep `GEMINI_API_KEY` in the server environment or the ignored `.env.local` file. In Get Started, select **Start a new shared demo** and copy the link into independent browser profiles. Use one role per profile. The link must use an origin reachable by every participant. Use HTTPS on remote devices for camera, GPS and clipboard access. Vite dev and preview include the API routes. Standalone hosting requires the frontend and `/api` on the same origin with `npm run start:api` behind the proxy.
+
+Local data remains separate. A shared room starts with sample records. Reports, assignments, notifications and photographs persist in SQLite at `~/.nammasetu/demo.sqlite` or the server process's `NAMMASETU_DB` path outside the web root. Clients poll every 1.5 seconds. On a conflicting save the first write wins and the other client must reload and retry. Leaving a room does not erase the server copy. Anyone holding the link has access to every demo role. Use fictional data only. Public deployment would require identity checks, server-side role enforcement, quotas and a retention policy.
+
+### Verification
+
+- `npm run test:ai` covers service logic, provider errors, review, room isolation and version conflicts.
+- `node tests/shared-browser.mjs` uses installed Chrome, a virtual camera, an in-memory database and mocked AI. Add `--live` and supply the server key to use quota with the two bundled demo images.
+- `npm run test:junit` checks responsive routes, the scripted walkthrough and local workflows. Set `CHROMIUM_PATH` when using installed Chrome.
+
 ## 1. Project overview
 
 NammaSetu is a citizen-powered civic infrastructure management platform (frontend-first college prototype).
@@ -470,3 +494,9 @@ All data access goes through `dataService`; pages never touch `localStorage` dir
 12. Changing an issue's status: also set `updatedAt` and append a `statusHistory` event, and keep the `WorkAssignment` timestamps in step, so the citizen timeline stays correct.
 13. Citizen notifications are created by `notificationService` from data changes. Never insert notifications by hand for issue events; change the data and let the service react.
 14. Before finishing: `npm run build` passes, every role flow (`/` → role → dashboard → Switch role) works at mobile and desktop widths, both languages render without overflow, and this file is updated.
+
+### 2026-12-12 · Neighbourhood tracking
+- Citizen home and Explore cards support Save and an expandable public progress timeline. The timeline omits internal notes, identities and AI analysis.
+- Explore groups neighbours’ reports within 3 km into Open, Fixed and Saved. Category filters apply to all counts. Fixed and Saved sort by latest update. The initial demo has no resolved neighbour reports.
+- Bookmarks live in the per-user savedNearby browser preference and clear with demo reset. No seed schema change or new alerts. Shared writes refresh citizen data.
+- Production build passed. Chrome smoke tests passed at 360 and 1280 widths for role entry/exit, saving across reload, opening progress, Kannada layout and removing a bookmark.

@@ -4,7 +4,7 @@ import { CompletionPhoto } from '../components/CompletionPhoto';
 import { IssuePhoto } from '../components/IssuePhoto';
 import { WorkerTaskActions } from '../components/WorkerTaskActions';
 import { PageHeading } from '../components/layout/PageHeading';
-import { Badge } from '../components/ui/Badge';
+import { Badge, PriorityBadge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useDataVersion } from '../hooks/useDataVersion';
@@ -49,6 +49,11 @@ export function WorkerDashboard({ completed = false }: { completed?: boolean }) 
                 <Badge tone={meta.tone} className="self-start !text-body">
                   {translate(meta.label)}
                 </Badge>
+                {issue?.ai && <div className="flex flex-wrap items-center gap-2">
+                  <PriorityBadge priority={issue.ai.severity} />
+                  <span className="text-caption">{issue.ai.priorityScore !== undefined && `${issue.ai.priorityScore}/100 · `}{issue.ai.priorityToken}</span>
+                </div>}
+                {issue?.repairReview?.reason && <p className="text-critical-text">{issue.repairReview.reason}</p>}
                 <h2 className="text-headline">{issue?.title ?? translate('Task')}</h2>
                 {issue && (
                   <p className="flex items-start gap-2 text-ink-soft">
@@ -72,7 +77,7 @@ export function WorkerDashboard({ completed = false }: { completed?: boolean }) 
                     <StickyNote className="mt-1 shrink-0" size={20} aria-hidden="true" /> {assignment.notes}
                   </p>
                 )}
-                {issue && (completed
+                {issue && (completed || assignment.status === 'awaiting_verification'
                   ? <CompletionPhoto issue={issue} fallbackUrl={assignment.completionPhotoUrl} />
                   : <WorkerTaskActions assignment={assignment} />)}
               </Card>

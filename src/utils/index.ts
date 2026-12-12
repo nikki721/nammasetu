@@ -56,6 +56,7 @@ export const statusDescription: Record<IssueStatus, string> = {
 export const assignmentMeta: Record<AssignmentStatus, { label: string; tone: Tone }> = {
   assigned: { label: 'To do', tone: 'pending' },
   in_progress: { label: 'In progress', tone: 'pending' },
+  awaiting_verification: { label: 'Awaiting verification', tone: 'pending' },
   completed: { label: 'Completed', tone: 'done' },
 };
 
@@ -110,7 +111,8 @@ export function formatRelative(iso: string, now: Date = new Date(), language: La
 }
 
 /** Straight-line distance in km between two coordinates (haversine). */
-export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+export function distanceKm(a: { lat: number; lng: number }, b: { lat?: number; lng?: number }): number {
+  if (b.lat === undefined || b.lng === undefined) return Infinity;
   const rad = (d: number) => (d * Math.PI) / 180;
   const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));

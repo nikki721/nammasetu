@@ -8,7 +8,7 @@ import { categoryLabel, cn } from '../../../utils';
 import { ACCEPT_ATTR, formatBytes, ImageError, MAX_FILE_MB, processImage, validateImageFile, type ReportPhoto } from '../../../utils/image';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { ProgressBar } from '../../ui/ProgressBar';
+import { CameraCapture } from './CameraCapture';
 
 interface PhotoPickerProps {
   value: ReportPhoto | null;
@@ -17,10 +17,6 @@ interface PhotoPickerProps {
   /** Validation error from the form (for example "add a photo" when moving on without one). */
   error?: string;
 }
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** The simulated upload never finishes faster than this, so the progress is visible even for tiny files. */
-const MIN_UPLOAD_MS = 1100;
 
 /** Camera-style frame with corner brackets, so it is obvious this is where the photo of the problem goes. */
 function Viewfinder({ children, active, className }: { children: ReactNode; active?: boolean; className?: string }) {
@@ -38,7 +34,7 @@ function Viewfinder({ children, active, className }: { children: ReactNode; acti
 
 /**
  * Step 2 of the report form: large camera-style photo area with upload from the device or the camera,
- * drag and drop, simulated upload progress, preview, replace, remove and clear error messages.
+ * drag and drop, image preparation, preview, replace, remove and clear error messages.
  * The photo is processed (validated and scaled) here; it is only saved when the report is submitted.
  */
 export function PhotoPicker({ value, category, onChange, error }: PhotoPickerProps) {
@@ -46,7 +42,8 @@ export function PhotoPicker({ value, category, onChange, error }: PhotoPickerPro
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const attempt = useRef(0); // lets Cancel ignore a result that arrives later
-  const [uploading, setUploading] = useState<{ name: string; progress: number } | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [camera, setCamera] = useState(false);
   const [problem, setProblem] = useState('');
   const [justAdded, setJustAdded] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -64,11 +61,8 @@ export function PhotoPicker({ value, category, onChange, error }: PhotoPickerPro
     if (early) return setProblem(early);
 
     const mine = ++attempt.current;
-    setUploading({ name: file.name || 'photo', progress: 0 });
-    // Simulated progress: eases towards 90% while the photo is really being prepared, then completes.
-    const timer = setInterval(() => setUploading((u) => (u ? { ...u, progress: Math.min(90, u.progress + (90 - u.progress) * 0.14 + 1.5) } : u)), 90);
-    const [result] = await Promise.allSettled([processImage(file, language), wait(MIN_UPLOAD_MS)]);
-    clearInterval(timer);
+    setUploading(file.name || 'photo');
+    const [result] = await Promise.allSettled([processImage(file, language)]);
     if (mine !== attempt.current) return; // cancelled
 
     if (result.status === 'rejected') {
@@ -78,9 +72,6 @@ export function PhotoPicker({ value, category, onChange, error }: PhotoPickerPro
         reason instanceof ImageError ? reason.message : translate('Something went wrong while preparing that photo. Please try again.'),
       );
     }
-    setUploading((u) => (u ? { ...u, progress: 100 } : u));
-    await wait(300);
-    if (mine !== attempt.current) return;
     setUploading(null);
     onChange(result.value);
     setJustAdded(true);
@@ -104,7 +95,10 @@ export function PhotoPicker({ value, category, onChange, error }: PhotoPickerPro
   }
 
   const shownError = problem || error;
-  const openCamera = () => cameraRef.current?.click();
+  const openCamera = () => {
+    if (typeof navigator.mediaDevices?.getUserMedia === 'function') setCamera(true);
+    else cameraRef.current?.click();
+  };
   const openGallery = () => galleryRef.current?.click();
   const fileInput = (ref: typeof cameraRef, capture?: 'environment') => (
     <input
@@ -126,6 +120,9 @@ export function PhotoPicker({ value, category, onChange, error }: PhotoPickerPro
     <div className="flex flex-col gap-4">
       {fileInput(cameraRef, 'environment')}
       {fileInput(galleryRef)}
+      {camera && <CameraCapture close={() => setCamera(false)}
+        fallback={() => { setCamera(false); openGallery(); }}
+        capture={file => { setCamera(false); void handleFile(file); }} />}
 
       {uploading ? (
         <>
@@ -134,11 +131,9 @@ export function PhotoPicker({ value, category, onChange, error }: PhotoPickerPro
               <Camera size={44} className="text-forest-600" aria-hidden="true" />
               <div className="w-full max-w-xs">
                 <p className="truncate text-body font-semibold">
-                  {uploading.progress >= 100 ? translate('Photo ready') : translate('Uploading photo…')}
+                  {translate('Preparing photo…')}
                 </p>
-                <p className="mb-3 truncate text-caption text-ink-soft">{uploading.name}</p>
-                <ProgressBar value={uploading.progress} label={translate('Photo upload progress')} />
-                <p className="mt-2 text-caption font-semibold text-forest-700">{Math.round(uploading.progress)}%</p>
+                <p className="mb-3 truncate text-caption text-ink-soft">{uploading}</p>
               </div>
             </div>
           </Viewfinder>

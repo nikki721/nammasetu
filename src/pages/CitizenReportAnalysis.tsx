@@ -9,9 +9,11 @@ import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useLanguage } from '../hooks/useLanguage';
 import { useMyReport } from '../hooks/useMyReports';
+import { preciseLocation } from '../services/analysisService';
+import { dataService } from '../services/dataService';
 import { classifyReport } from '../services/photoWorkflow';
 import type { CivicIssue } from '../types';
-import { categoryLabel } from '../utils';
+import { categoryLabel, severityMeta } from '../utils';
 
 function Workflow({ issue }: { issue: CivicIssue }) {
   const { translate } = useLanguage();
@@ -27,8 +29,13 @@ function Workflow({ issue }: { issue: CivicIssue }) {
     { title: translate('Load saved photo'), activeText: translate('Reading the photo from this device…'), doneText: translate('Report photo loaded') },
     { title: translate('Classify with Gemini'), activeText: translate('Waiting for Gemini to inspect the photo…'),
       doneText: result ? translate(finding) + ' · ' + result.model : '' },
-    { title: translate('Save triage decision'), activeText: translate('Saving the result…'),
-      doneText: needsReview ? translate('Photo needs officer review.') : translate('Duplicate check, priority and department suggestion saved.') },
+    ...(needsReview ? [] : [
+      { title: translate('Location check'), doneText: preciseLocation(issue.location) ? translate('Device location') : translate('Address matching') },
+      { title: translate('Duplicate check'), doneText: translate('{count} possible duplicates by address or distance.', { count: issue.ai?.duplicateIssueIds?.length ?? 0 }) },
+      { title: translate('Severity'), doneText: issue.ai ? translate(severityMeta[issue.ai.severity].label) : '' },
+      { title: translate('Priority score'), doneText: issue.ai ? `${issue.ai.priorityScore}/100 · ${issue.ai.priorityToken}` : '' },
+      { title: translate('Suggested department'), doneText: dataService.departments.getById(issue.ai?.recommendedDepartmentId ?? '')?.name ?? '' },
+    ].map(stage => ({ ...stage, activeText: translate('Saving the result…') }))),
   ];
 
   async function start() {
@@ -57,7 +64,7 @@ function Workflow({ issue }: { issue: CivicIssue }) {
         <AnalysisStages stages={stages} completed={result ? stages.length : completed} running={running && !result} />
         <p className="sr-only" role="status">{result ? translate('Analysis complete') : running ? stages[completed]?.activeText : ''}</p>
         {!result && <div className="mt-4 border-t border-line pt-4">
-          <p className="mb-3 text-caption text-ink-soft">{translate('This sends the photo to Google Gemini. Google may use free-tier submissions to improve its products. Avoid photos with personal details. Your location and report text stay on this device.')}</p>
+          <p className="mb-3 text-caption text-ink-soft">{translate('This sends the photo to Google Gemini. Google may use free-tier submissions to improve its products. Avoid photos with personal details. Your location and report text are excluded from the Gemini request.')}</p>
           {error && <p role="alert" className="mb-3 text-critical-text">{translate(error)}</p>}
           <Button onClick={start} loading={running}>{translate(error ? 'Try again' : 'Analyze photo')}</Button>
         </div>}

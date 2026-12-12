@@ -24,7 +24,7 @@ export type IssueStatus = 'reported' | 'under_review' | 'assigned' | 'in_progres
 
 export type Severity = 'low' | 'medium' | 'high' | 'critical';
 
-export type AssignmentStatus = 'assigned' | 'in_progress' | 'completed';
+export type AssignmentStatus = 'assigned' | 'in_progress' | 'awaiting_verification' | 'completed';
 
 export type WorkerAvailability = 'available' | 'busy' | 'offline';
 
@@ -67,8 +67,8 @@ export interface Worker {
 }
 
 export interface IssueLocation {
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   address: string;
   ward: string;
   /** Set for citizen-submitted reports. */
@@ -101,7 +101,8 @@ export interface AIAnalysis {
   confidence?: number;
   /** 0 to 100, consistent with `severity` (see severity bands in analysisService). */
   priorityScore?: number;
-  /** Ids of similar, unresolved reports found within 200 m. Empty when none. */
+  scoreFactors?: { category: number; description: number; sensitivePlace: number; nearbyReports: number };
+  /** Ids of similar, unresolved reports at the same address or within 200 m. Empty when none. */
   duplicateIssueIds?: string[];
 }
 
@@ -135,6 +136,8 @@ export interface CivicIssue {
   statusHistory?: StatusEvent[];
   /** Worker's photograph of the finished work (id in services/photoStore.ts). Setting it creates a "completion photograph submitted" notification. */
   completionPhotoId?: string;
+  recommendationApproval?: { by: string; at: string; departmentId: string };
+  repairReview?: { by: string; at: string; reason?: string };
   completionVerification?: { observation: string; model: string; analyzedAt: string };
   completionPhotoUrl?: string;
   createdAt: string; // ISO date
