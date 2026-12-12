@@ -51,7 +51,7 @@
 }
 .demo-scene {
   @apply grid items-center gap-6 px-5 pb-6 pt-16 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.82fr)] lg:gap-12 lg:px-14 lg:py-14;
-  animation: demo-reveal 450ms ease-out;
+
 }
 .demo-editorial {
   @apply min-w-0 max-w-2xl;
@@ -212,6 +212,39 @@
 .demo-voice,
 .demo-disclosure {
   @apply px-1 pt-2 text-caption text-forest-100;
+}
+.demo-media {
+  background-size: cover;
+  background-position: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demo-photo-ready, .demo-montage {
+    animation: demo-dissolve 420ms ease-out;
+  }
+  .demo-editorial {
+    animation: demo-reveal 300ms ease-out;
+  }
+  .demo-panel {
+    animation: demo-reveal 320ms ease-out;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .demo-panel {
+    animation: demo-panel-arrive 440ms cubic-bezier(.2,.7,.25,1);
+  }
+}
+@keyframes demo-dissolve {
+  from { opacity: 0; }
+}
+@keyframes demo-panel-arrive {
+  from {
+    opacity: .4;
+    transform: perspective(1200px) translate3d(8px, 10px, -30px) rotateY(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) translate3d(0, 0, 0) rotateY(0);
+  }
 }
 @keyframes demo-reveal {
   from {

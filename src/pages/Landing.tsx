@@ -13,6 +13,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import { enterDepth } from '../utils/depth';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { Logo } from '../components/layout/Logo';
 import { PriorityBadge, StatusBadge } from '../components/ui/Badge';
@@ -108,7 +109,7 @@ export function Landing() {
           </div>
 
           {/* Sample report: static illustration of the platform's flow */}
-          <div className="relative min-w-0 overflow-hidden rounded-dialog bg-forest-100">
+          <div onPointerEnter={enterDepth} className="hero-depth relative min-w-0 overflow-hidden rounded-dialog bg-forest-100">
             <img
               src="/images/bengaluru-street.webp"
               alt=""
@@ -117,7 +118,7 @@ export function Landing() {
               className="aspect-[4/3] w-full object-cover"
               fetchPriority="high"
             />
-            <Card className="relative mx-3 mb-3 -mt-10 sm:mx-5 sm:mb-5 sm:-mt-16 shadow-raised" aria-label={translate('Example of a citizen report')}>
+            <Card className="hero-report relative mx-3 mb-3 -mt-10 sm:mx-5 sm:mb-5 sm:-mt-16 shadow-raised" aria-label={translate('Example of a citizen report')}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-caption text-ink-soft">{translate('Example report')}</p>

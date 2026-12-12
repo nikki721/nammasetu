@@ -48,3 +48,68 @@
   from { opacity: 0; transform: translateX(-1rem); }
   to { opacity: 1; transform: translateX(0); }
 }
+
+/* The resting layers also work with touch or without motion. */
+.hero-report {
+  box-shadow: 0 2px 5px rgb(18 56 44 / 8%), 0 10px 25px -8px rgb(18 56 44 / 24%);
+}
+.role-symbol {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 75%), 0 3px 6px -3px rgb(18 56 44 / 18%);
+}
+.role-depth:focus-within {
+  @apply border-forest-200 shadow-raised;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-depth > img, .hero-report, .role-depth, .role-symbol {
+    transition: transform 260ms ease-out, box-shadow 260ms ease-out;
+  }
+  .hero-depth:hover > img {
+    transform: scale(1.035) translate3d(calc(-1% * var(--depth-x, 0)), calc(-1% * var(--depth-y, 0)), 0);
+  }
+  .hero-depth:hover .hero-report {
+    transform: perspective(1100px) translate3d(calc(4px * var(--depth-x, 0)), calc(3px * var(--depth-y, 0) - 4px), 4px)
+      rotateX(calc(-1.1deg * var(--depth-y, 0))) rotateY(calc(1.4deg * var(--depth-x, 0)));
+    box-shadow: 0 3px 6px rgb(18 56 44 / 8%), 0 16px 28px -10px rgb(18 56 44 / 30%);
+  }
+  .role-depth {
+    transform-style: preserve-3d;
+  }
+  .role-depth:hover:not(:focus-within) {
+    transform: perspective(1000px) translateY(-3px)
+      rotateX(calc(-1.3deg * var(--depth-y, 0))) rotateY(calc(1.8deg * var(--depth-x, 0)));
+    box-shadow: 0 12px 24px -10px rgb(18 56 44 / 22%);
+  }
+  .role-depth:hover:not(:focus-within) .role-symbol {
+    transform: translate3d(0, -2px, 14px);
+    box-shadow: 0 8px 12px -6px rgb(18 56 44 / 24%);
+  }
+}
+
+.report-progress [data-state='current'] .progress-marker {
+  box-shadow: 0 0 0 4px rgb(18 56 44 / 5%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .report-progress > li { --step-delay: 0ms; }
+  .report-progress > li:nth-child(2) { --step-delay: 65ms; }
+  .report-progress > li:nth-child(3) { --step-delay: 130ms; }
+  .report-progress > li:nth-child(4) { --step-delay: 195ms; }
+  .report-progress > li:nth-child(5) { --step-delay: 260ms; }
+  .report-progress > li:nth-child(6) { --step-delay: 325ms; }
+  .report-progress > li:nth-child(7) { --step-delay: 390ms; }
+  .report-progress [data-state='done'] .progress-connector {
+    transform-origin: top;
+    animation: connect-step 200ms ease-out var(--step-delay) backwards;
+  }
+  .report-progress [data-state='done'] .progress-marker,
+  .report-progress [data-state='current'] .progress-marker {
+    animation: mark-step 260ms ease-out var(--step-delay) backwards;
+  }
+  .progress-label { animation: page-enter 180ms ease-out var(--step-delay) backwards; }
+}
+@keyframes connect-step {
+  from { transform: scaleY(0); }
+}
+@keyframes mark-step {
+  from { transform: scale(.82); opacity: .55; }
+  65% { transform: scale(1.06); }
+}

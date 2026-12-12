@@ -4,6 +4,21 @@ import { distanceKm, priorityMeta } from '../utils';
 /** Similar reports within this distance count as possible duplicates. */
 export const DUPLICATE_RADIUS_KM = 0.2;
 
+export function preciseLocation(point: CivicIssue['location']) {
+  if (point.source === 'manual' || (point.accuracy ?? 0) > DUPLICATE_RADIUS_KM * 1000 ||
+      point.lat === undefined || point.lng === undefined || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)
+      || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180) return null;
+  return { lat: point.lat, lng: point.lng };
+}
+
+function samePlace(a: CivicIssue['location'], b: CivicIssue['location']) {
+  const first = preciseLocation(a), second = preciseLocation(b);
+  if (first && second) return distanceKm(first, second) <= DUPLICATE_RADIUS_KM;
+  const normalize = (s?: string) => s?.trim().toLowerCase().replace(/\s+/g, ' ');
+  return !!a.locality && !!a.landmark && normalize(a.locality) === normalize(b.locality)
+    && normalize(a.landmark) === normalize(b.landmark);
+}
+
 /** Fast, stable 32-bit string hash (FNV-1a). Used for small, repeatable variation between reports. */
 function hash(text: string): number {
   let h = 0x811c9dc5;
@@ -99,49 +114,44 @@ function pickDepartment(category: IssueCategory, departments: Department[]): str
   return departments.find((d) => d.categories.includes(category))?.id ?? '';
 }
 
+function findDuplicates(issue: CivicIssue, category: IssueCategory, reports: CivicIssue[]) {
+  return reports.filter(other =>
+    other.id !== issue.id && other.status !== 'resolved' &&
+    (other.ai?.detectedCategory ?? other.category) === category &&
+    samePlace(other.location, issue.location),
+  ).map(other => other.id);
+}
+
+function scoreReport(issue: CivicIssue, category: IssueCategory, duplicates: number) {
+  const text = `${issue.description} ${issue.location.landmark ?? ''} ${issue.location.locality ?? ''}`;
+  const urgent = Math.min(2, (issue.description.match(urgentWords) ?? []).length);
+  const minor = Math.min(1, (issue.description.match(minorWords) ?? []).length);
+  const scoreFactors = {
+    category: baseRisk[category],
+    description: urgent * 7 - minor * 10,
+    sensitivePlace: sensitivePlaces.test(text) ? 6 : 0,
+    nearbyReports: Math.min(2, duplicates) * 4,
+  };
+  const raw = Object.values(scoreFactors).reduce((sum, points) => sum + points, 0);
+  return { scoreFactors, priorityScore: Math.max(5, Math.min(99, raw)) };
+}
+
 /** Pure function: builds the analysis for one report from the other stored reports. Nothing is saved here. */
 export function analyzeIssue(issue: CivicIssue, allIssues: CivicIssue[], departments: Department[], now: Date = new Date(),
   visual?: { category: IssueCategory; observation: string },
 ): AIAnalysis {
   const seed = hash(issue.id);
-  const text = `${issue.description} ${issue.location.landmark ?? ''} ${issue.location.locality ?? ''}`;
-
-  // 1. Detection: trust the citizen's category, except for "Other", where the wording may point to one.
   const inferred = issue.category === 'other' ? inferCategory(issue.description) : null;
-  const detectedCategory: IssueCategory = visual?.category ?? inferred ?? issue.category;
-
-  // 2. Duplicate check: other unresolved reports of the same kind within 200 m.
-  const duplicateIssueIds = allIssues
-    .filter(
-      (o) =>
-        o.id !== issue.id &&
-        o.status !== 'resolved' &&
-        (o.ai?.detectedCategory ?? o.category) === detectedCategory &&
-        distanceKm(o.location, issue.location) <= DUPLICATE_RADIUS_KM,
-    )
-    .map((o) => o.id);
-
-  // 3. Risk score (also the priority score): base risk for the category, then adjustments.
-  const urgent = Math.min(2, (issue.description.match(urgentWords) ?? []).length);
-  const minor = Math.min(1, (issue.description.match(minorWords) ?? []).length);
-  const sensitive = sensitivePlaces.test(text) ? 6 : 0;
-  const duplicates = Math.min(2, duplicateIssueIds.length) * 4;
-  const jitter = visual ? 0 : seed % 6; // 0 to 5, so two similar reports are not identical
-  const raw = baseRisk[detectedCategory] + urgent * 7 - minor * 10 + sensitive + duplicates + jitter;
-  const priorityScore = Math.max(5, Math.min(99, raw));
+  const detectedCategory = visual?.category ?? inferred ?? issue.category;
+  const duplicateIssueIds = findDuplicates(issue, detectedCategory, allIssues);
+  const { priorityScore, scoreFactors } = scoreReport(issue, detectedCategory, duplicateIssueIds.length);
   const severity = severityFromScore(priorityScore);
 
-  // 4. Damage classification from category and severity.
+  // Damage classification from category and severity.
   const levels = damageTypes[detectedCategory] ?? genericDamage;
   const damageType = visual?.observation ?? levels[severity === 'low' ? 0 : severity === 'medium' ? 1 : 2];
 
-  // 5. Confidence: high when the category was chosen directly, lower when it had to be guessed.
-  let confidence = 80 + (hash(issue.id + 'c') % 14); // 80 to 93
-  if (issue.description.trim().length >= 15) confidence += 2;
-  if (issue.category === 'other') confidence = inferred ? 70 + (hash(issue.id + 'c') % 12) : 55 + (hash(issue.id + 'c') % 10);
-  confidence = Math.max(50, Math.min(97, confidence));
-
-  // 6. Token: NS-P<level>-<4 digits>, unique among stored tokens.
+  // Token: NS-P<level>-<4 digits>, unique among stored tokens.
   const used = new Set(allIssues.map((o) => o.ai?.priorityToken).filter(Boolean));
   const level = priorityMeta[severity].code.slice(1);
   let digits = 1000 + (seed % 9000);
@@ -149,7 +159,7 @@ export function analyzeIssue(issue: CivicIssue, allIssues: CivicIssue[], departm
 
   const place = issue.location.landmark ? ` near ${issue.location.landmark}` : '';
   const dupNote = duplicateIssueIds.length
-    ? ` ${duplicateIssueIds.length} similar report${duplicateIssueIds.length > 1 ? 's' : ''} within 200 m.`
+    ? ` ${duplicateIssueIds.length} similar report${duplicateIssueIds.length > 1 ? 's' : ''} at a matching address or nearby.`
     : '';
   const summary = visual ? visual.observation + dupNote : `${damageType}${place}. ${riskNote[detectedCategory] ?? 'Needs a site visit.'}${dupNote}`;
 
@@ -158,11 +168,12 @@ export function analyzeIssue(issue: CivicIssue, allIssues: CivicIssue[], departm
     priorityToken: `NS-P${level}-${digits}`,
     recommendedDepartmentId: pickDepartment(detectedCategory, departments),
     summary,
-    ...(visual ? {} : { simulated: true as const, confidence }),
+    ...(visual ? {} : { simulated: true as const }),
     analyzedAt: now.toISOString(),
     detectedCategory,
     damageType,
     priorityScore,
+    scoreFactors,
     duplicateIssueIds,
   };
 }

@@ -66,6 +66,9 @@ export function AnalysisResultCard({ issue }: { issue: CivicIssue }) {
               {ai.priorityScore} <span className="text-body font-normal text-ink-soft">{translate('out of 100')}</span>{' '}
               <PriorityBadge priority={ai.severity} />
             </p>
+            {ai.scoreFactors && <p className="text-caption text-ink-soft">
+              {translate('Category')} {ai.scoreFactors.category} · {translate('Description')} {ai.scoreFactors.description} · {translate('Sensitive location')} {ai.scoreFactors.sensitivePlace} · {translate('Similar reports')} {ai.scoreFactors.nearbyReports}
+            </p>}
             <ProgressBar value={ai.priorityScore} label={translate('Priority score {score} / 100', { score: ai.priorityScore })} className="mt-1.5" />
           </Row>
         )}
@@ -74,8 +77,8 @@ export function AnalysisResultCard({ issue }: { issue: CivicIssue }) {
           <Row label={translate('Duplicate check')}>
             <p className="text-body">
               {dups.length
-                ? translate('{count} similar reports found within 200 m. Yours is kept and linked for review.', { count: dups.length })
-                : translate('No similar reports found nearby.')}
+                ? translate('{count} possible duplicates by address or distance.', { count: dups.length })
+                : translate('No matching reports found.')}
             </p>
           </Row>
         )}

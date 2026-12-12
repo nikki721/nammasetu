@@ -21,9 +21,11 @@ const posters: Record<SceneId, string> = {
 };
 
 export function DemoMedia({ scene, phase, playing, progress }: { scene: SceneId; phase: number; playing: boolean; progress: number }) {
-  const [videoFailed, setVideoFailed] = useState(false);
+  const [failedSource, setFailedSource] = useState<string>();
+  const [lastPoster, setLastPoster] = useState<string>();
   const video = useRef<HTMLVideoElement>(null);
   const source = footage[scene];
+  const videoFailed = !!source && failedSource === source;
   const poster = scene === 'problem' && phase >= 3 ? originalPhoto : posters[scene];
 
   useEffect(() => {
@@ -44,13 +46,19 @@ export function DemoMedia({ scene, phase, playing, progress }: { scene: SceneId;
   }
 
   return (
-    <div className="demo-media" aria-hidden="true">
+    <div className="demo-media" aria-hidden="true"
+      style={lastPoster && lastPoster !== poster ? { backgroundImage: `url("${lastPoster}")` } : undefined}>
       {source && !videoFailed ? (
-        <video ref={video} src={source} poster={poster} preload="none" playsInline muted onError={() => setVideoFailed(true)} />
+        <video key={source} ref={video} src={source} poster={poster} preload="none" playsInline muted onError={() => setFailedSource(source)} />
       ) : (
         <img
           key={poster}
           src={poster}
+          onLoad={event => {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) setLastPoster(poster);
+            else event.currentTarget.classList.add('demo-photo-ready');
+          }}
+          onAnimationEnd={() => setLastPoster(poster)}
           width="1200"
           height="900"
           loading={scene === 'problem' ? 'eager' : 'lazy'}

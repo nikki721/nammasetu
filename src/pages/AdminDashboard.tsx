@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, Search } from 'lucide-react';
 import { useState } from 'react';
-import { AssignWorkerForm } from '../components/admin/AssignWorkerForm';
+import { ReportDecision } from '../components/admin/ReportDecision';
 import { CompletionPhoto } from '../components/CompletionPhoto';
 import { IssueCard } from '../components/IssueCard';
 import { PageHeading } from '../components/layout/PageHeading';
@@ -137,7 +137,7 @@ export function AdminDashboard() {
                       <IssueCard issue={issue} showAI />
                       {worker && <p className="text-body">{translate('Assigned worker')} · <strong>{worker.name}</strong></p>}
                       <CompletionPhoto issue={issue} fallbackUrl={assignment?.completionPhotoUrl} />
-                      {canAssign && <AssignWorkerForm issueId={issue.id} workers={workers} />}
+                      <ReportDecision issue={issue} canAssign={canAssign} workers={workers} />
                     </div>
                   </details>
                 </li>

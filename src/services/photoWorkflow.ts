@@ -26,11 +26,14 @@ export async function classifyReport(issue: CivicIssue, onStep: (completed: numb
       || typeof observation !== 'string' || !observation.trim() || typeof model !== 'string' || !model)
       throw new Error('Gemini returned an invalid classification.');
     onStep(2);
+    const current = dataService.issues.getById(issue.id);
+    if (!current || current.reportedBy !== latest.reportedBy) throw new Error('Report not found');
+    if (current.photoClassification) return;
     const now = new Date();
     const photoClassification: PhotoClassification = { category: result.category, observation, model, analyzedAt: now.toISOString() };
     const detected = photoClassification.category;
     const ai = detected === 'unclear' || detected === 'no_issue' ? undefined :
-      analyzeIssue(latest, dataService.issues.getAll(), dataService.departments.getAll(), now, { category: detected, observation });
+      analyzeIssue(current, dataService.issues.getAll(), dataService.departments.getAll(), now, { category: detected, observation });
     dataService.issues.update(issue.id, { ai, photoClassification, updatedAt: now.toISOString() });
     if (dataService.issues.getById(issue.id)?.photoClassification?.analyzedAt !== photoClassification.analyzedAt)
       throw new Error('Could not save the analysis on this device.');

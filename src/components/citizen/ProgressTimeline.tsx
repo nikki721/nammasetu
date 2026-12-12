@@ -7,18 +7,18 @@ import { cn, formatDateTime } from '../../utils';
 export function ProgressTimeline({ steps }: { steps: TimelineStep[] }) {
   const { translate, language } = useLanguage();
   return (
-    <ol className="flex flex-col">
+    <ol className="report-progress flex flex-col">
       {steps.map((step, i) => (
-        <li key={step.key} className="relative flex gap-3 pb-5 last:pb-0" aria-current={step.state === 'current' ? 'step' : undefined}>
+        <li key={step.key} data-state={step.state} className="relative flex gap-3 pb-5 last:pb-0" aria-current={step.state === 'current' ? 'step' : undefined}>
           {i < steps.length - 1 && (
             <span
               aria-hidden="true"
-              className={cn('absolute left-[13px] top-7 h-[calc(100%-1.75rem)] w-0.5', step.state === 'done' ? 'bg-forest-600' : 'bg-line')}
+              className={cn('progress-connector absolute left-[13px] top-7 h-[calc(100%-1.75rem)] w-0.5', step.state === 'done' ? 'bg-forest-600' : 'bg-line')}
             />
           )}
           <span
             className={cn(
-              'z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2',
+              'progress-marker z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2',
               step.state === 'done' && 'border-forest-600 bg-forest-600 text-white',
               step.state === 'current' && 'border-pending bg-pending-bg',
               step.state === 'upcoming' && 'border-line bg-white',
@@ -34,7 +34,7 @@ export function ProgressTimeline({ steps }: { steps: TimelineStep[] }) {
             <p className={cn('flex flex-wrap items-center gap-2 text-body font-semibold', step.state === 'upcoming' && 'text-ink-soft')}>
               {translate(step.title)}
               {step.state === 'current' && (
-                <span className="rounded-full bg-pending-bg px-2 py-0.5 text-caption font-medium text-pending-text">{translate('Current')}</span>
+                <span className="progress-label rounded-full bg-pending-bg px-2 py-0.5 text-caption font-medium text-pending-text">{translate('Current')}</span>
               )}
               <span className="sr-only">
                 {step.state === 'done'

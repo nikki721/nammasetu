@@ -81,7 +81,7 @@ export function ProductDemo() {
 
       <main className="demo-main">
         <div className="demo-stage" data-scene={scene.id}>
-          <DemoMedia key={`${scene.id}-${take}`} scene={scene.id} phase={phase} playing={active} progress={progress} />
+          <DemoMedia scene={scene.id} phase={phase} playing={active} progress={progress} />
           <div className="demo-shade" aria-hidden="true" />
           <div className="demo-scene" key={scene.id}>
             <div className="demo-editorial">

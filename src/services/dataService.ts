@@ -1,3 +1,4 @@
+import { room, sharedRead, sharedWrite } from './shared';
 import { photoStore } from './photoStore';
 import { seedAssignments, seedDepartments, seedInitiatives, seedIssues, seedNotifications, seedUsers, seedWorkers } from '../data/seed';
 import type { CivicIssue, Department, Initiative, Notification, Role, User, WorkAssignment, Worker } from '../types';
@@ -5,8 +6,7 @@ import { storage } from './storage';
 
 /**
  * Central data service. All pages read and write data through here,
- * never through localStorage directly. When a real backend is added,
- * only this file (and storage.ts) should need to change.
+ * using local storage by default or a separate shared demo room.
  */
 
 const SEED_VERSION = 5;
@@ -71,6 +71,7 @@ function ensureSeeded(): void {
 }
 
 function readAll<K extends CollectionName>(name: K): CollectionMap[K][] {
+  if (room) return (sharedRead(name) ?? seeds[name]) as CollectionMap[K][];
   ensureSeeded();
   if (name === 'issues' || name === 'assignments') {
     const operations = storage.get<Operations>(OPERATIONS_KEY);
@@ -80,6 +81,7 @@ function readAll<K extends CollectionName>(name: K): CollectionMap[K][] {
 }
 
 function writeAll<K extends CollectionName>(name: K, items: CollectionMap[K][]): boolean {
+  if (room) return ['issues', 'assignments', 'notifications'].includes(name) && sharedWrite({ [name]: items });
   if (name === 'issues' || name === 'assignments') {
     return storage.set(OPERATIONS_KEY, { issues: readAll('issues'), assignments: readAll('assignments'), [name]: items });
   }
@@ -138,7 +140,7 @@ export const dataService = {
         ? assignments.map((entry) => entry.id === assignment.id ? assignment : entry)
         : [...assignments, assignment],
     };
-    if (!storage.set(OPERATIONS_KEY, operations)) throw new Error('STORAGE_FAILED');
+    if (!(room ? sharedWrite(operations) : storage.set(OPERATIONS_KEY, operations))) throw new Error('STORAGE_FAILED');
     emit({ collection: 'issues', op: 'update', prev: previousIssue, next: issue });
     emit({ collection: 'assignments', op: previousAssignment ? 'update' : 'add', prev: previousAssignment, next: assignment });
   },
@@ -168,17 +170,21 @@ export const dataService = {
   },
 
   getSessionUserId(): string | null {
+    if (room) return sessionStorage.getItem('roomUser');
     return storage.get<string>('sessionUserId');
   },
   setSessionUserId(id: string): void {
+    if (room) return sessionStorage.setItem('roomUser', id);
     storage.set('sessionUserId', id);
   },
   clearSession(): void {
+    if (room) return sessionStorage.removeItem('roomUser');
     storage.remove('sessionUserId');
   },
 
   /** Wipe prototype data and restore the seed. */
   resetDemoData(): void {
+    if (room) return;
     storage.remove('savedNearby');
     storage.remove('seedVersion');
     ensureSeeded();
